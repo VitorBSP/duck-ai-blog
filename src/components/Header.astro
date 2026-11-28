@@ -33,7 +33,10 @@ function isActive(href: string): boolean {
 					navItems.map((item) => (
 						<a
 							href={item.href}
-							class:list={['nav-link', { active: isActive(item.href) }]}
+							class:list={[
+								'nav-link',
+								{ active: isActive(item.href), 'nav-link-home': item.href === '/' },
+							]}
 							aria-current={isActive(item.href) ? 'page' : undefined}
 						>
 							{item.label}
