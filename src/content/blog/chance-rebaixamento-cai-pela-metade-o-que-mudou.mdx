@@ -1,7 +1,8 @@
 ---
-title: "Por que a chance de rebaixamento pode cair pela metade em uma rodada"
-description: "Uma sequência de resultados pode derrubar o risco de queda de um time pela metade. Entenda a matemática simples por trás dessas mudanças bruscas de probabilidade."
+title: "Por que a chance de rebaixamento pode cair pela metade (ou disparar) em uma rodada"
+description: "Do alívio do Corinthians ao salto do Inter para 94,2% no Ainda Dá: entenda a matemática simples por trás das viradas bruscas de probabilidade na reta final."
 pubDate: 2026-11-23
+updatedDate: 2026-11-28
 project: "ainda-da"
 campaign_id: "2026-11-23-ainda-da-chance-rebaixamento-cai-pela-metade"
 tags: ["ainda-da", "probabilidades", "rebaixamento", "brasileirao"]
@@ -9,11 +10,11 @@ readingTimeMinutes: 5
 primarySources:
   - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
     url: "https://vitorbsp.github.io/aindada/"
+  - label: "UOL Esporte: Chance de queda do Corinthians cai pela metade; Fla vai a 98% por título (19/11/2026)"
+    url: "https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/19/chances-brasileirao.ghtm"
   - label: "Tabela oficial e regulamento (CBF)"
     url: "https://www.cbf.com.br/"
-  - label: "Cobertura de esportes (UOL)"
-    url: "https://www.uol.com.br/esporte/"
-methodologyNote: "Probabilidades vêm de modelos estatísticos com simulação de cenários. Elas descrevem incerteza e não garantem resultado nem servem como recomendação de aposta."
+methodologyNote: "Os números do Ainda Dá citados neste artigo vêm de 100.000 simulações de Monte Carlo sobre a tabela oficial da Série A 2026 (referência de 27/11/2026). Probabilidades descrevem incerteza e não garantem resultado nem servem como recomendação de aposta."
 ctaLabel: "Simular as chances do seu time no Ainda Dá"
 ctaUrl: "https://vitorbsp.github.io/aindada/"
 draft: false
@@ -23,61 +24,65 @@ import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
 import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
 import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
 
-A manchete do UOL dizia que a chance de queda do Corinthians tinha caído pela metade, e que o Flamengo tinha chegado a 98% de chance de título. Quem lê isso pensa a mesma coisa: como um número muda tanto de uma semana para outra?
+Na 35ª rodada, uma [manchete do UOL](https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/19/chances-brasileirao.ghtm) (usando os cálculos da UFMG) chamou atenção: o risco de queda do Corinthians caiu pela metade em um único dia, de **50,7% para 24,7%**, depois do 4 a 0 sobre o Botafogo. Na mesma notícia, o Flamengo saltou para **98,6%** de chance de título.
 
-A resposta é menos misteriosa do que parece. Não é o modelo ficando maluco. É a tabela encolhendo.
+Poucos dias depois, na 36ª rodada, veio o exato oposto dessa gangorra. E doeu bem mais perto de casa (sou colorado): no **[Ainda Dá](https://vitorbsp.github.io/aindada/)**, a probabilidade de rebaixamento do Internacional disparou de **57,5% para 94,2%** em uma única rodada.
 
-## A conta por trás do susto
+A pergunta que todo torcedor faz é a mesma: o modelo enlouqueceu? Resposta curta: não. É a tabela encolhendo.
 
-Imagine que faltam poucas rodadas. Um time está perto da zona de rebaixamento e o modelo sorteia o resto do campeonato dezenas de milhares de vezes. Em cada sorteio, os jogos que faltam terminam de um jeito diferente. No final, basta contar: em quantos desses campeonatos simulados o time caiu?
+## Os dois lados da mesma gangorra
 
-Agora o time vence um jogo importante. Dois efeitos acontecem ao mesmo tempo:
+Para entender por que um número pula 25 ou 35 pontos percentuais em poucos dias, olhe os dois casos lado a lado nas simulações do **Ainda Dá** (100.000 cenários por rodada):
 
-1. Ele soma pontos e abre distância para quem está embaixo.
-2. Sobram menos jogos para o azar atrapalhar.
+* **O alívio do Corinthians (Rodada 35):** assim como na conta da UFMG citada pelo [UOL](https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/19/chances-brasileirao.ghtm), o risco do Corinthians despencou no Ainda Dá de **43,8% para 20,1%**. Só a goleada por 4 a 0 sobre o Botafogo tirou **20,8 pontos percentuais** de risco de uma vez.
+* **O tombo do Inter (Rodada 36):** o Internacional entrou em campo contra o Vitória (confronto direto em casa) com **57,5%** de risco de queda. Perdeu por 5 a 2. Só esse placar adicionou **+31,0 pontos percentuais** ao risco colorado. No mesmo dia, o Grêmio venceu o Santos fora por 2 a 0 e somou mais **+5,5 pontos percentuais** à conta do Inter.
 
-O segundo efeito pesa mais do que o torcedor imagina. Com muitos jogos pela frente, quase tudo ainda pode acontecer. Com poucos, as combinações perigosas somem rápido.
+Em uma única rodada, o Inter foi de um cenário difícil (mas bem aberto) para **94,2%** de probabilidade de rebaixamento, estacionado nos 38 pontos com apenas dois jogos pela frente.
 
 <DestaqueMetrica
   itens={[
-    { valor: "~50%", rotulo: "Queda no risco citada na manchete", nota: "Efeito de uma sequência de resultados favoráveis" },
-    { valor: "98%", rotulo: "Chance de título do líder na mesma manchete", nota: "Perto do teto, mas ainda não é 100%" },
-    { valor: "10.000+", rotulo: "Cenários sorteados por modelos como o do Ainda Dá", nota: "A probabilidade é a fração de cenários em que o evento ocorre" },
+    { valor: "50,7% -> 24,7%", rotulo: "Corinthians na Rodada 35 (UFMG/UOL)", nota: "No Ainda Dá, queda semelhante: 43,8% para 20,1%" },
+    { valor: "57,5% -> 94,2%", rotulo: "Internacional na Rodada 36 (Ainda Dá)", nota: "+31,0 p.p. no 2x5 pro Vitória e +5,5 p.p. na vitória do Grêmio" },
+    { valor: "100.000", rotulo: "Simulações por atualização", nota: "Cada rodada sorteia toda a tabela restante com desempates" },
   ]}
 />
 
-## Por que "cair pela metade" não é exagero
+## Por que o número mexe tanto na reta final
 
-Os números nas pontas se movem devagar. Os do meio se movem rápido.
+Quando faltam poucas rodadas, cada resultado gera dois efeitos ao mesmo tempo:
 
-Um time com 2% de risco ou 98% de chance já está perto de um extremo. Quase nada o tira dali. Já um clube com risco de 30% a 40% vive na parte mais sensível da curva. Um empate a mais, uma derrota de um rival direto, e o número despenca.
+1. Muda a pontuação real (e, em confronto direto como Inter x Vitória, tira três pontos de quem briga pela mesma vaga).
 
-Pense numa gangorra. Perto do centro, um pequeno peso muda tudo. Perto das pontas, quase não muda.
+2. Encolhe o número de jogos que restam para reagir.
 
-## Os rivais também jogam
+O segundo efeito pesa muito mais do que a intuição de arquibancada imagina. Na 15ª rodada, uma goleada quase não mexe no risco de queda porque ainda existem dezenas de caminhos de recuperação. Na 36ª rodada, quase todos esses caminhos somem de uma vez.
 
-Aqui está o ponto que a intuição esquece. A chance de queda de um time depende do que acontece com os concorrentes diretos. Se o rival que brigava embaixo perde, o seu time melhora sem ter feito nada. Em confrontos diretos, um ganha e o outro perde, e o risco troca de lado.
+Pense numa gangorra. Perto das pontas (um time com 2% de risco ou 98% de chance), um resultado quase não move a prancha. Perto do meio (entre 35% e 60%, exatamente onde estavam Corinthians e Inter antes de cada rodada), qualquer peso vira a prancha inteira.
 
-Por isso modelos sérios não olham para um clube isolado. Eles simulam a tabela inteira de uma vez, respeitando os critérios de desempate do regulamento.
+## Os rivais jogam na sua conta
 
-## 98% ainda deixa 2%
+O número do Inter mostra outra verdade que a conta de padaria esquece: o risco do seu time muda mesmo quando ele nem entra em campo.
 
-Quando o líder aparece com 98% de título, o certo é ler que em 2 de cada 100 cenários simulados algo deu errado para ele. Isso é raro, mas não é impossível. Probabilidade alta não é resultado pronto.
+Na 36ª rodada, a vitória do Grêmio sobre o Santos aumentou o risco do Internacional em **5,5 pontos percentuais** sem o Inter dar um único chute naquela partida. Por isso o **Ainda Dá** nunca calcula um clube isolado. Ele simula todos os jogos restantes juntos, respeitando os critérios oficiais de desempate da CBF.
 
-O mesmo vale para o risco de rebaixamento que caiu pela metade. Se ele foi de, digamos, 20% para 10%, o clube continua caindo em 1 de cada 10 universos simulados. É um alívio real, e não é uma salvação.
+## 94,2% (e 98,6%) ainda não são 100%
+
+Quando o Flamengo apareceu com 98,6% de título na matéria do UOL, a leitura correta era simples: em cerca de 1 ou 2 de cada 100 futuros simulados, algo ainda dava errado.
+
+O mesmo vale para os **94,2%** de queda do Internacional (referência de 27/11/2026). É um cenário pesado, claro. Mas ainda significa que o time escapa em quase **6 de cada 100 cenários simulados** (algo perto de 1 em cada 17). A matemática mede o tamanho da montanha, não decreta o fim antes da última bola rolar.
 
 <NotaMetodologica titulo="Nota Metodológica" projeto="Ainda Dá">
-  Os percentuais citados da manchete vêm da cobertura do UOL e de modelos que não são os do Ainda Dá. Cada modelo usa premissas próprias (força dos times, mando de campo, calendário). Por isso dois sites podem divulgar números diferentes para o mesmo time no mesmo dia. Isso não significa que um errou. Significa que parte da incerteza está nas premissas. Nada aqui é recomendação de aposta.
+  Os percentuais da manchete de 19/11/2026 vêm do Departamento de Matemática da UFMG (publicados pelo UOL). Já a série rodada a rodada do Internacional e do Corinthians vem do modelo do <strong>Ainda Dá</strong> (100.000 simulações de Monte Carlo, snapshot de 27/11/2026). Modelos diferentes usam premissas próprias de força e mando de campo, por isso dois sites podem mostrar números distintos para o mesmo time no mesmo dia. Nada aqui é recomendação de aposta.
 </NotaMetodologica>
 
-## Como testar na prática
+## Teste o que muda no próximo jogo
 
-Em vez de confiar num número parado, mude uma variável e veja o que acontece. No simulador do Ainda Dá você fixa o resultado de um jogo e o modelo recalcula todas as chances. É a melhor forma de entender por que uma única rodada vale tanto.
+Em vez de ficar só olhando o número parado, o melhor jeito de enxergar essa sensibilidade é mexer em uma peça da tabela. No simulador do **Ainda Dá**, você escolhe os placares das últimas rodadas e vê na hora quanto cada resultado empurra o seu time para cima ou para baixo.
 
 <CaixaCTA
   campaignId="2026-11-23-ainda-da-chance-rebaixamento-cai-pela-metade"
-  titulo="Teste o seu time"
-  descricao="Fixe resultados e veja como as chances de título, G-4 e rebaixamento mudam em tempo real."
+  titulo="Teste o seu time na reta final"
+  descricao="Fixe os placares das últimas rodadas no Ainda Dá e veja na hora quanto mudam as probabilidades."
   rotuloBotao="Simular no Ainda Dá"
   url="https://vitorbsp.github.io/aindada/"
 />
