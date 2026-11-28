@@ -26,7 +26,7 @@ export interface ProjectMeta {
 export const PHASE1_PROJECTS: Record<ProjectKey, ProjectMeta> = {
 	'blog-central': {
 		id: 'blog-central',
-		name: 'Duck AI — Blog Central',
+		name: 'Duck AI · Blog Central',
 		shortLabel: 'Duck AI',
 		tagline: 'Estatística, IA e Open Code em público',
 		description:

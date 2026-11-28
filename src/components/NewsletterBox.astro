@@ -44,8 +44,9 @@ const hasBackend = Boolean(NEWSLETTER_ACTION_URL);
 			</button>
 		</div>
 		<p class="newsletter-note">
-			Integração pronta para Brevo ou MailerLite (configure <code>NEWSLETTER_ACTION_URL</code> em{' '}
-			<code>src/consts.ts</code>).
+			{hasBackend
+				? 'Sem spam. Você pode cancelar a inscrição em um clique quando quiser.'
+				: 'Boletim semanal em preparação. Enquanto estreia, acompanhe as atualizações diárias no X (@souvitorp).'}
 		</p>
 		<p id={`${idPrefix}-status`} class="newsletter-status" role="status" aria-live="polite"></p>
 	</form>
@@ -63,7 +64,7 @@ const hasBackend = Boolean(NEWSLETTER_ACTION_URL);
 			const input = document.getElementById(`${idPrefix}-email`);
 			if (!input || !input.value.includes('@')) return;
 			status.textContent =
-				'Formulário validado! Conecte sua URL gratuita da Brevo/MailerLite em src/consts.ts para ativar a captura real.';
+				'Boletim em preparação! Em breve abrimos as inscrições por aqui. Por enquanto, acompanhe pelo X (@souvitorp).';
 			input.value = '';
 		});
 	})();

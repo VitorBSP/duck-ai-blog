@@ -12,7 +12,7 @@ tags:
   - agentes-ia
   - arquitetura
   - duck-ai
-readingTimeMinutes: 6
+readingTimeMinutes: 4
 draft: false
 primarySources:
   - label: Documentação da GraphQL API do Buffer
@@ -25,9 +25,9 @@ methodologyNote: Arquitetura desenhada para manter custo marginal em R$ 0/mês n
 ctaLabel: Conhecer os projetos ativos da Duck AI
 ctaUrl: https://duck-ai-blog.pages.dev/projetos
 ---
+
 import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
 import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
-import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
 
 Todo mundo que gosta de programar e brincar com dados tem uma pasta cheia de ideias pela metade. Comigo não era diferente.
 
@@ -41,7 +41,7 @@ Eu ainda me encanto com o que a IA faz hoje. Ver uma ideia que estava parada há
 
 Só que existe um outro lado dessa moeda. E eu quero falar dele com a mesma frequência com que falo de código.
 
-Quanto mais fácil fica gerar texto, gráfico e software com um clique, maior o risco de a gente perder o **senso crítico**. Se você aceita a primeira resposta do modelo sem questionar o dado, o método ou o impacto daquilo, começa a abrir mão justamente do que nos faz humanos: criatividade, liberdade de pensamento e capacidade real de inovar, tirar o que nós faz humanos de verdade.
+Quanto mais fácil fica gerar texto, gráfico e software com um clique, maior o risco de a gente perder o **senso crítico**. Se você aceita a primeira resposta do modelo sem questionar o dado, o método ou o impacto daquilo, começa a abrir mão justamente do que nos faz humanos de verdade: criatividade, liberdade de pensamento e capacidade real de inovar.
 
 Por isso a Duck AI existe como espaço de troca com a comunidade. Quero mostrar como usar IA para construir projetos reais, mas sem vender ilusão de piloto automático.
 
@@ -63,7 +63,18 @@ A virada veio quando cortei o excesso e passei a tratar a operação como um sis
   ]}
 />
 
+## Bastidores enxutos, sem banco caro
 
 Em vez de pagar servidor dedicado ou banco gerenciado antes de validar se alguém realmente lê o blog, usei o próprio Git como memória compartilhada da operação.
 
-A lógica em alto nível é simples. Cada rotina de coleta ou pesquisa grava apenas arquivos novos e pequenos, com escopo bem fechado para não queimar contexto à toa. Depois, uma única rotina consolidada organiza a fila e evita que dois processos sobrescrevam o mesmo arquivo ao mesmo tempo.
+A lógica em alto nível é simples. Cada rotina de coleta ou pesquisa grava apenas arquivos novos e pequenos, com escopo bem fechado para não queimar contexto à toa. Depois, uma única rotina consolidada organiza a fila e evita que dois processos sobrescrevam o mesmo arquivo ao mesmo tempo. E nada vai ao ar sem passar pela minha revisão.
+
+A partir daqui, vou abrir por este blog os bastidores reais do **[Ainda Dá](https://vitorbsp.github.io/aindada/)**, do **[Radar Eleitoral](https://radar-eleitoral-web-one.vercel.app/)** e das próximas ideias que saírem da gaveta. Mostrando o que funcionou e também o que quebrou no caminho.
+
+<CaixaCTA
+  titulo="Explore os projetos ativos da Duck AI"
+  descricao="Veja as ferramentas já no ar (Ainda Dá e Radar Eleitoral) e acompanhe o que está saindo da bancada."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-11-23-blog-central-arquitetura-duck-ai"
+/>
