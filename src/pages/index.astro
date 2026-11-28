@@ -17,7 +17,14 @@ const posts = (await getCollection('blog'))
 	.filter((p) => !p.data.draft)
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-const liveProducts = [PHASE1_PROJECTS['ainda-da'], PHASE1_PROJECTS['radar-eleitoral']];
+const liveProducts = [
+	PHASE1_PROJECTS['ainda-da'],
+	{
+		name: 'Viajador',
+		tagline: 'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline',
+		url: 'https://vitorbsp.github.io/viajador/',
+	},
+];
 ---
 
 <MainLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
