@@ -1,0 +1,83 @@
+---
+title: "Flamengo com 67%, 76% ou 98%? Por que cada site mostra um número"
+description: "Três manchetes, três chances de título para o mesmo time. Quem está errado? Provavelmente ninguém. Veja o que muda de um modelo para outro e como ler isso."
+pubDate: 2026-11-29
+project: "ainda-da"
+campaign_id: "2026-11-29-ainda-da-por-que-cada-site-chance-diferente"
+tags: ["ainda-da", "probabilidades", "brasileirao", "modelos"]
+readingTimeMinutes: 3
+primarySources:
+  - label: "ge: Flamengo vai a 67% de título, contra 33% do Palmeiras (manchete)"
+    url: "https://news.google.com/rss/articles/CBMi-AFBVV95cUxNYW80c0FPVzUxUmJSR2VZT1dHV0doSm9mdU5mRVBzMGFVOGZhOVRJcjgyNHJ0MjRndUtaQ1NPZHlVZjUzLXR4NUZiNVNPSVBCeGxlN2lMMy12cWtGZDFNSkdXQUYwajBOOURScDRWUW5BWk1wN0QxTUwtZHBZS0l3amRka3Y1cjVGWmlLS2gwR1hGUjRCOVdIODZkcnJNbFU0V2Rsd3g0aTFHNXZPbXRVb1FkM3FhN08wWldEelVsSmlmRXNUN1hBdnhhRFQ2NXNkbjExR1BNM3J5UV83YkxDNWZuajhKQkxibzB5WXlEY1gtUHhvaWpTQdIBhwJBVV95cUxObGhxQXI4ZmtOeWc4ZFBMeV9tVTJMVy1OdDIxd2ZaRERkenVVR1RmTnN5QWx0Qlp6Y3BWTHVTMUMtWHVDaUhPNUpQRVZkYnllOFMtVnZ5N1Fna01hV1lHTVFJTnNDYTZ6dXc4VlU2R1BMZVJodncyblpwNmZLaW1yVjRrTVZadURBZjczbUlRT1BGWnRBSHRCZ1ZYSVVFV2EyUFphdDJqeThqTU1ueWhfNV9ySlpqOTRiLXBZaXlLY182Y25sTWdQdXVDVjZISkNxVHFvQ0Z2MGUwR2F3eEY2aVZTd1NPWmVRcHFMRG4zX09sd1d1aWZLWHdHZjBhSHlzMDhVbTNoTQ?oc=5"
+  - label: "ESPN Brasil: Flamengo com 76% de chance de título (manchete)"
+    url: "https://news.google.com/rss/articles/CBMi-wFBVV95cUxNZWtRekV4Mlh1MUh2dHFlcHBhUC1Xb2ZzME1TUjZTVjB6MDgwZGJjc2NqVEd1dFFsOG9WX2hqcUlhTzNEdmdBN2w3LVhwS0xITFN3d3hFZjV4dXdNR3pRd1NMT3liWERzWW5QX2ZodWlrYjZZWUVGRXZRc3RTR0M0SWN6dTFqTWQ1ZnQ3X2JOc2tPeFhjMXdibTQ4T0pVSEUycTFHeWVWRVVySklfWFpWWGEtd2lsOFEyNmRvU2VNQThxU0hvMjJGSWlzVDJ5bDNNbVptYUcwNXlLZmxTTmQwNVFWaEFvTWhsT2NGMHBhX2xpbTQxSFA3c056QQ?oc=5"
+  - label: "UOL: Fla vai a 98% por título (manchete)"
+    url: "https://news.google.com/rss/articles/CBMilgFBVV95cUxOLUtPQXZXLUpHU3pEanJzQ1ZUaVpHMkJLN282dEpTUDUySDhuWUNfTlJxdXJiQ0ZCanZIZzlINEVxZ3ROUkliNXZDb0VyYnprUnJPRG9OTkdwTG1qS09Wd1cwalBrTThka3hVU0d0YUlrOVoxLWc2dTJKRVQ5aWtxMkFQR3FOSnd6TEpjUC05Z1RDRUotSFE?oc=5"
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+methodologyNote: "Os três percentuais vêm só das manchetes, lidas sem acesso ao texto completo, e podem ser de datas diferentes. Não afirmo qual modelo está certo nem como cada veículo calcula. A explicação descreve causas gerais de diferença entre modelos de simulação. Probabilidade descreve incerteza e não é recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Abri o celular e vi três manchetes sobre o mesmo campeonato. Uma dizia que o Flamengo tinha 67% de chance de título. Outra, 76%. A terceira, 98%.
+
+Mesmo time, mesmo Brasileirão. Alguém tinha que estar errado, certo?
+
+Resposta curta: provavelmente não.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "67%", rotulo: "Manchete do ge", nota: "Chance de título do Flamengo" },
+    { valor: "76%", rotulo: "Manchete da ESPN Brasil", nota: "Chance de título do Flamengo" },
+    { valor: "98%", rotulo: "Manchete do UOL", nota: "Chance de título do Flamengo" },
+  ]}
+/>
+
+## Primeiro filtro: de quando é o número?
+
+Chance de título muda a cada rodada. Um tropeço do rival, um empate que ninguém esperava, e o número se mexe. Se duas manchetes foram escritas com uma ou duas rodadas de diferença, elas não estão medindo a mesma coisa.
+
+Eu vi essas três na minha fila de pautas, sem como garantir que são do mesmo dia. Então a primeira pergunta, sempre, é: depois de qual rodada?
+
+## Segundo filtro: o que entrou no modelo
+
+Suponha que as três sejam da mesma data. Ainda assim, dois modelos honestos podem divergir. Os motivos mais comuns:
+
+1. **Força dos times.** Um modelo usa os últimos 10 jogos. Outro usa a temporada inteira. O mesmo time parece mais forte ou mais fraco.
+2. **Peso do mando.** Jogar em casa vale quanto? Cada modelo estima de um jeito.
+3. **Critérios de desempate.** Saldo de gols, vitórias, confronto direto. Se o campeonato fecha em empate de pontos, a regra decide.
+4. **Número de simulações.** Poucas simulações dão um número que balança. Muitas dão um número estável (mas não necessariamente mais certo).
+
+Nenhum desses itens é erro. São escolhas.
+
+## Terceiro filtro: 98% não é 100%
+
+Aqui mora o tropeço mais comum de leitura. 98% soa como "já ganhou". Mas é uma chance em cinquenta de não ganhar. Em futebol, uma em cinquenta acontece.
+
+E 67% é um número que deveria deixar qualquer torcedor nervoso. Dois em três. Se você aceita jogar uma moeda viciada com 67% de cara, vai perder uma a cada três vezes.
+
+## Então qual eu devo acreditar?
+
+Nenhuma sozinha. Eu olho para o conjunto.
+
+Se três modelos independentes colocam o time como favorito (mesmo com números diferentes), a leitura é: é favorito. Se eles discordam sobre quem é favorito, aí sim tem incerteza de verdade.
+
+E pergunto sempre: o modelo diz como foi feito? Dá para simular um cenário diferente? No **[Ainda Dá](https://vitorbsp.github.io/aindada/)** você trava um resultado e vê o número se mexer. Isso ensina mais do que qualquer manchete.
+
+<NotaMetodologica titulo="O que eu não sei" projeto="Ainda Dá">
+  Li apenas as manchetes. Não sei como ge, ESPN Brasil ou UOL calculam seus números, nem se as datas coincidem. A lista de causas acima descreve por que modelos de simulação costumam divergir em geral, sem apontar qual delas vale para cada veículo. Probabilidade não é garantia e não é dica de aposta.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Teste os cenários do seu time agora"
+  descricao="Abra o Ainda Dá, simule os próximos resultados da tabela e veja quanto muda a chance do seu clube."
+  rotuloBotao="Abrir o Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+  campaignId="2026-11-29-ainda-da-por-que-cada-site-chance-diferente"
+/>
