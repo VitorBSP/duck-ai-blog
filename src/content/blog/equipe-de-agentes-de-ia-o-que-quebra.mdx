@@ -1,0 +1,89 @@
+---
+title: Equipe de agentes de IA, na prática, e o que quebra primeiro
+description: "Um post sobre montar uma equipe de agentes (CTO, CMO, CFO) me fez revisar a nossa. O que a Duck AI faz diferente e os três pontos onde isso quebra."
+pubDate: 2026-11-29
+project: blog-central
+campaign_id: 2026-11-29-blog-central-equipe-de-agentes-o-que-quebra
+tags:
+  - agentes-ia
+  - build-in-public
+  - automacao
+  - duck-ai
+readingTimeMinutes: 3
+draft: false
+primarySources:
+  - label: "Post de @luanzeraAI sobre equipe de agentes no OpenBot (X)"
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+methodologyNote: Este texto descreve a operação da Duck AI como ela é hoje, a partir do repositório de operação. Do post citado usei apenas o resumo (equipe de agentes com papéis de CTO, CMO, CFO e suporte que trabalha até bater uma meta). Não reproduzi nem avaliei o conteúdo completo dele.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Vi um post sobre montar uma equipe de agentes com cara de empresa: um CTO, um CMO, um CFO, um suporte. Você dá uma meta e eles trabalham até bater. Curti na hora.
+
+Depois fiquei com uma pergunta incômoda. Se isso funciona tão bem na teoria, por que a minha operação não tem CTO nenhum?
+
+## O que a Duck AI tem no lugar do organograma
+
+Aqui não existe agente "diretor". Existem etapas, cada uma com uma função pequena e um limite claro.
+
+Uma rotina coleta ideias e grava arquivos novos numa caixa de entrada. Outra consolida tudo numa fila só. Um agente editor escolhe uma pauta e escreve o artigo. Eu reviso. Só depois do merge, e de o site confirmar que o artigo está no ar, o rascunho do X é criado no Buffer.
+
+Ninguém "persegue uma meta". Cada etapa faz uma coisa e entrega para a próxima.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "89", rotulo: "Pautas na fila", nota: "Todas ainda com status nova na hora em que escrevi este texto" },
+    { valor: "1", rotulo: "Agente por pauta", nota: "Um editor, uma pauta, um artigo por execução" },
+    { valor: "100%", rotulo: "Passa por revisão humana", nota: "Nada vai ao ar sem merge meu" },
+  ]}
+/>
+
+## Onde uma equipe de agentes costuma quebrar
+
+Não testei o fluxo do post, então não vou dizer que ele falha. Mas já quebrei muita coisa montando a minha, e três pontos se repetem.
+
+**1. Dois agentes mexendo no mesmo arquivo.**
+Parece detalhe. Não é. Se o "CMO" e o "CTO" atualizam a mesma fila ao mesmo tempo, um sobrescreve o outro e ninguém percebe. Na Duck AI, coletores só criam arquivos novos. Um único workflow mexe na fila. Chato de montar, quase impossível de dar conflito.
+
+**2. Meta aberta demais.**
+"Trabalhe até bater a meta" é um convite para gastar cota. Já contei por aqui o dia em que os tokens estouraram antes de sair um texto decente. Agente sem teto de contexto e sem número máximo de tentativas vira ralo.
+
+**3. Ninguém responsável pelo erro.**
+Quando o CFO de mentira aprova uma conta errada, quem percebe? Na minha operação, a resposta é simples: eu. Por isso o merge é humano e o rascunho social só nasce depois do deploy confirmado.
+
+## O que eu levaria dessa ideia
+
+Papéis ajudam a pensar. "Quem cuida de texto, quem cuida de código, quem cuida de custo" é uma boa pergunta de desenho.
+
+Mas eu trocaria "até bater a meta" por três coisas concretas:
+
+- um limite de custo por execução;
+- uma saída verificável para cada etapa (um arquivo, um teste, um HTTP 200);
+- um ponto em que uma pessoa precisa dizer sim.
+
+Isso tira um pouco da mágica. Em compensação, dá para dormir.
+
+## O que eu ainda não sei
+
+Não sei se uma equipe totalmente autônoma compensa para o tamanho do que eu faço. Meu volume é pequeno, e o gargalo hoje é revisão, não geração. Talvez para quem tem suporte de verdade e centenas de tickets o raciocínio seja outro.
+
+Se você já rodou algo assim por semanas (não só um fim de semana), me conta o que quebrou primeiro. Eu quero comparar com a minha lista.
+
+<NotaMetodologica>
+  A Duck AI é um projeto pessoal e independente do Vítor. Os números acima vêm do repositório de operação no dia 2026-11-29 (fila de pautas) e das regras do fluxo atual. O post de @luanzeraAI foi lido apenas pelo resumo coletado pela fila de pautas.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Explore os projetos ativos da Duck AI"
+  descricao="Veja o que já está no ar (Ainda Dá e Radar Eleitoral) e acompanhe os bastidores do que está sendo construído."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-11-29-blog-central-equipe-de-agentes-o-que-quebra"
+/>
