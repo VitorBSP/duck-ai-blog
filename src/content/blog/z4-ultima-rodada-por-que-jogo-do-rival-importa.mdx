@@ -1,0 +1,78 @@
+---
+title: "Briga contra o Z4: por que o jogo do seu rival importa tanto quanto o seu"
+description: "Na última rodada, o rebaixamento vira um jogo de soma zero entre vizinhos de tabela. Entenda por que o placar de outro estádio pesa na chance do seu time."
+pubDate: 2026-11-29
+project: "ainda-da"
+campaign_id: "2026-11-29-ainda-da-z4-ultima-rodada-soma-zero"
+tags: ["ainda-da", "rebaixamento", "probabilidades", "brasileirao"]
+readingTimeMinutes: 3
+primarySources:
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "Tabela e regulamento oficiais (CBF)"
+    url: "https://www.cbf.com.br/"
+methodologyNote: "Os números deste texto são exemplos inventados para ilustrar a lógica e a conta de combinações (3 elevado a 10). Nenhum percentual real de clube é citado. Probabilidade descreve incerteza e não é recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Todo torcedor de time ameaçado faz a mesma coisa na última rodada: assiste ao jogo do seu clube com um olho e ao jogo do rival com o outro. Ou com o celular na mão, atualizando outro placar.
+
+Parece neurose. É matemática.
+
+## Rebaixamento é um jogo de soma zero
+
+Quatro times caem. Isso significa que quatro vagas na zona de rebaixamento (o Z4) precisam ser preenchidas, não importa o que aconteça. Se o seu rival escapa, alguém ocupa o lugar dele.
+
+Na prática: um ponto que o vizinho de tabela ganha é um ponto a menos de folga para você. E um tropeço dele vale quase como uma vitória sua.
+
+Vou usar um exemplo inventado, só para mostrar a conta.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "Exemplo", rotulo: "Time A e Time B", nota: "Empatados em pontos, fora e dentro do Z4 por um fio" },
+    { valor: "2 jogos", rotulo: "Um de cada lado", nota: "Ninguém joga contra o outro" },
+    { valor: "9 cenários", rotulo: "3 resultados x 3 resultados", nota: "Vitória, empate ou derrota em cada jogo" },
+  ]}
+/>
+
+Imagine que A e B jogam em estádios diferentes. Cada um pode vencer, empatar ou perder. Isso dá 3 vezes 3, ou 9 combinações. Em algumas, A se salva e B cai. Em outras, o contrário. Em outras, os dois se salvam porque um terceiro time caiu.
+
+A sua chance depende do jogo do seu time **e** do jogo do outro. Olhar só para o próprio jogo joga fora metade da informação.
+
+## Na última rodada dá para contar tudo
+
+Esta é a parte de que mais gosto.
+
+Durante o campeonato, restam centenas de jogos. É impossível listar todos os futuros, então a gente sorteia milhares deles (a simulação de Monte Carlo, que expliquei [aqui](/blog/matematica-probabilidades-futebol-ainda-da)).
+
+Mas na última rodada restam só 10 jogos. Cada um tem 3 desfechos. O total de combinações é 3 elevado a 10: **59.049**.
+
+Isso o computador lista inteiro em instantes. Nada de sorteio. Dá para calcular a chance exata (dentro do modelo) de cada time cair, somando a probabilidade de cada um dos 59.049 futuros em que ele termina no Z4.
+
+Um detalhe importante: "exata" aqui quer dizer exata dentro do modelo. Se a estimativa de força dos times estiver torta, a conta exata sai torta com precisão. A conta fica perfeita. A premissa continua sendo estimativa.
+
+## O que isso muda para quem assiste
+
+- **Torça pelo vizinho perder, de fato.** Não é maldade, é a matemática do jogo.
+- **Empate pode ser ótimo ou péssimo.** Depende de quem está por perto na tabela e do critério de desempate. O regulamento da CBF define a ordem. Vale conferir antes, porque saldo de gols e vitórias podem decidir no lugar dos pontos.
+- **A chance se mexe durante a rodada.** Mas o Ainda Dá atualiza 30 a 60 minutos depois dos jogos. Não é tempo real, e eu prefiro não prometer.
+
+<NotaMetodologica titulo="Limites desta conta" projeto="Ainda Dá">
+  Os números acima são exemplos para explicar a lógica. Não há percentual real de clube neste texto. Modelos não enxergam expulsão aos 10 minutos, lesão no aquecimento ou gramado encharcado. Leia as chances como cenários de incerteza, nunca como certeza ou dica de aposta.
+</NotaMetodologica>
+
+Quer ver o seu time? Trave o placar de um jogo no **[Ainda Dá](https://vitorbsp.github.io/aindada/)** e veja a chance de rebaixamento se mexer. É o jeito mais rápido de entender por que o outro estádio importa.
+
+<CaixaCTA
+  titulo="Teste os cenários do seu time agora"
+  descricao="Abra o Ainda Dá, simule os resultados da rodada e veja quanto muda a chance do seu clube contra o Z4."
+  rotuloBotao="Abrir o Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+  campaignId="2026-11-29-ainda-da-z4-ultima-rodada-soma-zero"
+/>
