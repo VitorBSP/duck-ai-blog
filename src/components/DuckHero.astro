@@ -1,0 +1,585 @@
+---
+export interface HeroArticle {
+	id: string;
+	title: string;
+	description: string;
+	project: 'blog-central' | 'ainda-da' | 'radar-eleitoral';
+	readingTimeMinutes: number;
+}
+
+interface Props {
+	articles: HeroArticle[];
+}
+
+const { articles } = Astro.props;
+const articlesJson = JSON.stringify(articles);
+---
+
+<section id="inicio" class="obs-hero">
+	<!-- Ambient Studio Lighting & Subtle Statistical Grid -->
+	<div class="obs-hero-grid" aria-hidden="true"></div>
+	<div class="obs-hero-ambient" aria-hidden="true"></div>
+
+	<!-- Top Micro-Kicker + HUD Toggle -->
+	<div class="container obs-hero-topbar">
+		<div class="obs-kicker-pill">
+			<span class="obs-pulse-dot" aria-hidden="true"></span>
+			<span>VÍTOR PEREIRA · ESTATÍSTICA · IA · OPEN CODE</span>
+		</div>
+
+		<button
+			id="hero-hud-toggle"
+			type="button"
+			class="obs-hud-toggle"
+			aria-pressed="false"
+			title="Ativar Raio-X Estatístico (HUD)"
+		>
+			<span class="obs-hud-indicator" aria-hidden="true"></span>
+			<span>[ HUD: <strong id="hero-hud-state">OFF</strong> ]</span>
+		</button>
+	</div>
+
+	<!-- Center Interactive Stage: Split Typography + Duck Canvas -->
+	<div class="container obs-hero-stage">
+		<div class="obs-stage-grid">
+			<!-- Left Flank: Estatística & Dados. -->
+			<div id="flank-left" class="obs-flank obs-flank-left">
+				<span class="obs-flank-kicker obs-kicker-teal">MODELOS · PROBABILIDADES · TSE</span>
+				<h1 id="word-left" class="obs-split-word">Estatística &amp; Dados.</h1>
+				<p class="obs-flank-desc">
+					Simulações de Monte Carlo, dados abertos e transparência metodológica sem achismo.
+				</p>
+			</div>
+
+			<!-- Center Canvas Stage -->
+			<div class="obs-center-col">
+				<div id="hero-canvas-wrap" class="obs-canvas-wrap">
+					<canvas
+						id="hero-duck-canvas"
+						class="obs-duck-canvas"
+						aria-label="Mascote Duck AI acompanhando o cursor em 360 graus"
+					></canvas>
+					<!-- Radial Obsidian Mask -->
+					<div class="obs-canvas-mask" aria-hidden="true"></div>
+
+					<!-- Telemetry HUD Overlay (visible when HUD is ON) -->
+					<svg
+						id="hero-hud-svg"
+						class="obs-hud-svg"
+						viewBox="0 0 420 460"
+						fill="none"
+						aria-hidden="true"
+					>
+						<circle
+							cx="210"
+							cy="220"
+							r="158"
+							stroke="rgba(20, 184, 166, 0.32)"
+							stroke-width="1"
+							stroke-dasharray="4 6"
+						/>
+						<circle
+							cx="210"
+							cy="220"
+							r="182"
+							stroke="rgba(245, 158, 11, 0.16)"
+							stroke-width="1"
+						/>
+						<line x1="34" y1="220" x2="62" y2="220" stroke="#14B8A6" stroke-width="1.2" />
+						<line x1="358" y1="220" x2="386" y2="220" stroke="#14B8A6" stroke-width="1.2" />
+						<line x1="210" y1="42" x2="210" y2="66" stroke="#14B8A6" stroke-width="1.2" />
+						<line id="hud-gaze-ray" x1="210" y1="220" x2="210" y2="90" stroke="#F59E0B" stroke-width="1.4" stroke-dasharray="3 4" />
+						<circle id="hud-gaze-dot" cx="210" cy="90" r="4" fill="#F59E0B" />
+						<!-- Dynamic Gaussian Bell Curve -->
+						<path
+							id="hud-gaussian-path"
+							d=""
+							stroke="#14B8A6"
+							stroke-width="1.6"
+							fill="rgba(20, 184, 166, 0.08)"
+						/>
+					</svg>
+
+					<div id="hero-hud-readout" class="obs-hud-readout" aria-live="off">
+						<span>θ: <strong id="hud-theta">0°</strong></span>
+						<span>FRM: <strong id="hud-frame">0001</strong></span>
+						<span>VEL: <strong id="hud-vel">0 px/s</strong></span>
+					</div>
+				</div>
+
+				<!-- Floating Smart Recommendation Card -->
+				<div id="duck-pick-card" class="obs-pick-card" aria-live="polite">
+					<div class="obs-pick-head">
+						<div>
+							<span id="pick-badge" class="obs-pick-badge">O PATO ESCOLHEU ✦</span>
+							<h3 id="pick-title" class="obs-pick-title">Recomendação</h3>
+						</div>
+						<button id="close-pick-card" type="button" class="obs-pick-close" aria-label="Fechar recomendação">
+							✕
+						</button>
+					</div>
+					<p id="pick-desc" class="obs-pick-desc"></p>
+					<div class="obs-pick-foot">
+						<span id="pick-meta" class="obs-pick-meta"></span>
+						<a id="pick-action-link" href="/blog/" class="obs-pick-cta">
+							Abrir agora ↗
+						</a>
+					</div>
+				</div>
+			</div>
+
+			<!-- Right Flank: IA & Open Code. -->
+			<div id="flank-right" class="obs-flank obs-flank-right">
+				<span class="obs-flank-kicker obs-kicker-amber">PRODUTOS REAIS · IA · ASTRO</span>
+				<h2 id="word-right" class="obs-split-word">IA &amp; Open Code.</h2>
+				<p class="obs-flank-desc">
+					Engenharia enxuta construída em público com IA crítica e ferramentas abertas.
+				</p>
+			</div>
+		</div>
+	</div>
+
+	<!-- Bottom Interactive Bar -->
+	<div class="container obs-hero-bottom">
+		<div class="obs-action-dock">
+			<a href="/blog" class="obs-dock-link">Ler artigos</a>
+			<a href="#projetos" class="obs-dock-link">Ver projetos</a>
+			<span class="obs-dock-sep" aria-hidden="true"></span>
+			<button id="btn-duck-choose" type="button" class="obs-duck-choose-btn">
+				Deixar o Pato escolher ✦
+			</button>
+		</div>
+		<p class="obs-hint-text">
+			Mova o cursor (ou toque no pato no celular) — o mascote acompanha em 360°
+		</p>
+	</div>
+</section>
+
+<script define:vars={{ articlesJson }}>
+	window.__DUCK_HERO_ARTICLES__ = JSON.parse(articlesJson);
+</script>
+
+<script>
+	import {
+		ACTION_COUNT,
+		LOOK_AROUND_COUNT,
+		duckFramesStore,
+	} from '../lib/duckFramesStore';
+
+	/**
+	 * CALIBRAÇÃO RÁPIDA (estilo Pouterby)
+	 * Mapeia ângulos (em graus, sendo 0° = direita, 90° = baixo, 180° = esquerda, 270° = cima)
+	 * para os índices 0-based do array `look-around` (frame_0001.webp = índice 0).
+	 * Ajuste estes números caso troque o vídeo do Google Flow.
+	 */
+	const ANGLE_MAP = {
+		center: 0,
+		0: 24,
+		45: 152,
+		90: 145,
+		135: 136,
+		180: 124,
+		225: 89,
+		270: 74,
+		315: 54,
+	} as const;
+
+	const CALIBRATED_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
+	function normalizeDeg(deg: number): number {
+		return ((deg % 360) + 360) % 360;
+	}
+
+	function shortestCircularDelta(from: number, to: number, total: number): number {
+		let diff = (to - from) % total;
+		if (diff > total / 2) diff -= total;
+		if (diff < -total / 2) diff += total;
+		return diff;
+	}
+
+	function angleDegToFrameIndex(deg: number): number {
+		const a = normalizeDeg(deg);
+		const sector = Math.floor(a / 45) % 8;
+		const nextSector = (sector + 1) % 8;
+		const a0 = CALIBRATED_ANGLES[sector];
+		const a1 = CALIBRATED_ANGLES[nextSector];
+		const t = (a - a0) / 45;
+		const f0 = ANGLE_MAP[a0];
+		const f1 = ANGLE_MAP[a1];
+		const delta = shortestCircularDelta(f0, f1, LOOK_AROUND_COUNT);
+		return ((f0 + delta * t) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) % LOOK_AROUND_COUNT;
+	}
+
+	(() => {
+		const canvas = document.getElementById('hero-duck-canvas') as HTMLCanvasElement | null;
+		const canvasWrap = document.getElementById('hero-canvas-wrap');
+		if (!canvas || !canvasWrap) return;
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		const wordLeft = document.getElementById('word-left');
+		const wordRight = document.getElementById('word-right');
+		const hudToggleBtns = [
+			document.getElementById('hero-hud-toggle'),
+			document.getElementById('btn-toggle-hud'),
+		].filter(Boolean) as HTMLButtonElement[];
+		const hudStateHero = document.getElementById('hero-hud-state');
+		const hudStateNav = document.getElementById('hud-nav-state');
+		const hudNavDot = document.getElementById('hud-nav-dot');
+		const hudSvg = document.getElementById('hero-hud-svg');
+		const hudReadout = document.getElementById('hero-hud-readout');
+		const hudTheta = document.getElementById('hud-theta');
+		const hudFrame = document.getElementById('hud-frame');
+		const hudVel = document.getElementById('hud-vel');
+		const hudRay = document.getElementById('hud-gaze-ray');
+		const hudDot = document.getElementById('hud-gaze-dot');
+		const hudGaussian = document.getElementById('hud-gaussian-path');
+
+		const btnChoose = document.getElementById('btn-duck-choose');
+		const pickCard = document.getElementById('duck-pick-card');
+		const pickBadge = document.getElementById('pick-badge');
+		const pickTitle = document.getElementById('pick-title');
+		const pickDesc = document.getElementById('pick-desc');
+		const pickMeta = document.getElementById('pick-meta');
+		const pickActionLink = document.getElementById('pick-action-link') as HTMLAnchorElement | null;
+		const closePickBtn = document.getElementById('close-pick-card');
+
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
+		let width = 0;
+		let height = 0;
+		let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+		let hudActive = false;
+		let currentIdx = ANGLE_MAP.center;
+		let targetIdx = ANGLE_MAP.center;
+		let currentThetaDeg = 0;
+		let hasMouseMoved = false;
+		let lastMouseX = 0;
+		let lastMouseY = 0;
+		let lastMouseTime = performance.now();
+		let cursorVelocity = 0;
+		let normX = 0; // -1 (left) .. 1 (right)
+
+		let playingAction = false;
+		let actionStartTime = 0;
+		const ACTION_FPS = 30;
+		let pendingActionCallback: (() => void) | null = null;
+
+		function resize() {
+			const rect = canvasWrap!.getBoundingClientRect();
+			if (!rect.width || !rect.height) return;
+			width = rect.width;
+			height = rect.height;
+			dpr = Math.min(window.devicePixelRatio || 1, 2);
+			canvas!.width = Math.round(width * dpr);
+			canvas!.height = Math.round(height * dpr);
+			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+		}
+
+		function setHud(next: boolean) {
+			hudActive = next;
+			if (hudStateHero) hudStateHero.textContent = next ? 'ON' : 'OFF';
+			if (hudStateNav) hudStateNav.textContent = next ? 'ON' : 'OFF';
+			if (hudNavDot) hudNavDot.classList.toggle('is-on', next);
+			hudToggleBtns.forEach((b) => {
+				b.setAttribute('aria-pressed', String(next));
+				b.classList.toggle('is-active', next);
+			});
+			hudSvg?.classList.toggle('is-visible', next);
+			hudReadout?.classList.toggle('is-visible', next);
+		}
+
+		hudToggleBtns.forEach((btn) => {
+			btn.addEventListener('click', () => setHud(!hudActive));
+		});
+
+		function updateSplitTypography(nx: number) {
+			if (!wordLeft || !wordRight) return;
+			if (reducedMotion) {
+				wordLeft.style.fontWeight = '600';
+				wordLeft.style.opacity = '0.92';
+				wordRight.style.fontWeight = '600';
+				wordRight.style.opacity = '0.92';
+				return;
+			}
+
+			// nx in [-1, 1]: negative = cursor on left (Estatística), positive = right (IA & Open Code)
+			const leftStrength = Math.max(0, Math.min(1, (-nx + 0.15) / 1.15));
+			const rightStrength = Math.max(0, Math.min(1, (nx + 0.15) / 1.15));
+
+			const leftWeight = Math.round(300 + leftStrength * 500);
+			const rightWeight = Math.round(300 + rightStrength * 500);
+			const leftOpacity = 0.45 + leftStrength * 0.55;
+			const rightOpacity = 0.45 + rightStrength * 0.55;
+
+			wordLeft.style.fontWeight = String(leftWeight);
+			wordLeft.style.opacity = leftOpacity.toFixed(2);
+			wordRight.style.fontWeight = String(rightWeight);
+			wordRight.style.opacity = rightOpacity.toFixed(2);
+		}
+
+		function updateHudSvg(thetaDeg: number, frameNum: number, vel: number) {
+			if (!hudActive) return;
+			if (hudTheta) hudTheta.textContent = `${Math.round(normalizeDeg(thetaDeg))}°`;
+			if (hudFrame) hudFrame.textContent = String(frameNum + 1).padStart(4, '0');
+			if (hudVel) hudVel.textContent = `${Math.round(vel)} px/s`;
+
+			const rad = (thetaDeg * Math.PI) / 180;
+			const cx = 210;
+			const cy = 220;
+			const r = 132;
+			const gx = cx + Math.cos(rad) * r;
+			const gy = cy + Math.sin(rad) * r;
+
+			if (hudRay) {
+				hudRay.setAttribute('x2', gx.toFixed(1));
+				hudRay.setAttribute('y2', gy.toFixed(1));
+			}
+			if (hudDot) {
+				hudDot.setAttribute('cx', gx.toFixed(1));
+				hudDot.setAttribute('cy', gy.toFixed(1));
+			}
+
+			// Curva normal dinâmica no rodapé do SVG reagindo ao cursor
+			if (hudGaussian) {
+				const mu = 210 + normX * 58;
+				const sigma = 26 + Math.min(34, vel / 45);
+				const baseY = 428;
+				const amp = 44;
+				let d = `M 60 ${baseY}`;
+				for (let x = 60; x <= 360; x += 6) {
+					const z = (x - mu) / sigma;
+					const y = baseY - amp * Math.exp(-0.5 * z * z);
+					d += ` L ${x} ${y.toFixed(1)}`;
+				}
+				d += ` L 360 ${baseY} Z`;
+				hudGaussian.setAttribute('d', d);
+			}
+		}
+
+		function drawFrame(frame: CanvasImageBitmap | HTMLImageElement | null) {
+			if (!frame || !width || !height) return;
+			ctx!.clearRect(0, 0, width, height);
+
+			const fw = 'width' in frame ? frame.width : 1080;
+			const fh = 'height' in frame ? frame.height : 1920;
+			// Enquadra o pato centralizado mantendo proporção sem cortar cabeça/óculos
+			const scale = Math.max(width / fw, height / fh) * 0.96;
+			const dw = fw * scale;
+			const dh = fh * scale;
+			const dx = (width - dw) / 2;
+			const dy = (height - dh) * 0.35;
+
+			ctx!.drawImage(frame, dx, dy, dw, dh);
+		}
+
+		function triggerActionSequence(onFinish?: () => void) {
+			if (reducedMotion) {
+				onFinish?.();
+				return;
+			}
+			playingAction = true;
+			actionStartTime = performance.now();
+			pendingActionCallback = onFinish ?? null;
+		}
+
+		function getSmartRecommendation() {
+			const articles = (window.__DUCK_HERO_ARTICLES__ || []) as Array<{
+				id: string;
+				title: string;
+				description: string;
+				project: string;
+				readingTimeMinutes: number;
+			}>;
+
+			let readList: string[] = [];
+			try {
+				const raw = localStorage.getItem('duckai_read_articles');
+				readList = raw ? JSON.parse(raw) : [];
+			} catch {
+				readList = [];
+			}
+
+			const unread = articles.filter((a) => !readList.includes(`/blog/${a.id}`));
+			if (unread.length > 0) {
+				const pick = unread[Math.floor(Math.random() * unread.length)];
+				return {
+					badge: 'ARTIGO NÃO LIDO · O PATO ESCOLHEU ✦',
+					title: pick.title,
+					desc: pick.description,
+					meta: `${pick.readingTimeMinutes} MIN DE LEITURA`,
+					href: `/blog/${pick.id}/`,
+					external: false,
+				};
+			}
+
+			const sims = [
+				{
+					badge: 'SIMULAÇÃO AO VIVO · O PATO ESCOLHEU ✦',
+					title: 'Simulador Ainda Dá',
+					desc: 'Você já leu os artigos! Que tal testar placares e simular as probabilidades da rodada agora?',
+					meta: '10.000 CENÁRIOS · MONTE CARLO',
+					href: 'https://vitorbsp.github.io/aindada/?utm_source=duckai_blog&utm_medium=duck_pick',
+					external: true,
+				},
+				{
+					badge: 'DADOS ABERTOS · O PATO ESCOLHEU ✦',
+					title: 'Radar Eleitoral',
+					desc: 'Explore séries históricas, dados abertos do TSE e modelagem estatística reproduzível.',
+					meta: 'TSE · IBGE · ZERO VIÉS',
+					href: 'https://radar-eleitoral-web-one.vercel.app/?utm_source=duckai_blog&utm_medium=duck_pick',
+					external: true,
+				},
+			];
+			return sims[Math.floor(Math.random() * sims.length)];
+		}
+
+		function showPickCard() {
+			if (!pickCard) return;
+			const rec = getSmartRecommendation();
+			if (pickBadge) pickBadge.textContent = rec.badge;
+			if (pickTitle) pickTitle.textContent = rec.title;
+			if (pickDesc) pickDesc.textContent = rec.desc;
+			if (pickMeta) pickMeta.textContent = rec.meta;
+			if (pickActionLink) {
+				pickActionLink.href = rec.href;
+				if (rec.external) {
+					pickActionLink.target = '_blank';
+					pickActionLink.rel = 'noopener noreferrer';
+				} else {
+					pickActionLink.removeAttribute('target');
+					pickActionLink.removeAttribute('rel');
+				}
+			}
+			pickCard.classList.add('is-open');
+		}
+
+		function hidePickCard() {
+			pickCard?.classList.remove('is-open');
+		}
+
+		closePickBtn?.addEventListener('click', hidePickCard);
+		btnChoose?.addEventListener('click', () => {
+			hidePickCard();
+			triggerActionSequence(() => showPickCard());
+		});
+
+		// Tap no canvas no mobile dispara sequência action
+		canvas.addEventListener('click', () => {
+			if (isCoarsePointer && !playingAction) {
+				triggerActionSequence();
+			}
+		});
+
+		window.addEventListener(
+			'pointermove',
+			(e) => {
+				if (reducedMotion || e.pointerType === 'touch') return;
+				const rect = canvasWrap!.getBoundingClientRect();
+				const cx = rect.left + rect.width * 0.5;
+				const cy = rect.top + rect.height * 0.42;
+
+				const dx = e.clientX - cx;
+				const dy = e.clientY - cy;
+				const dist = Math.hypot(dx, dy);
+
+				const now = performance.now();
+				const dtMs = Math.max(8, now - lastMouseTime);
+				const moveDist = Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY);
+				cursorVelocity = cursorVelocity * 0.7 + ((moveDist / dtMs) * 1000) * 0.3;
+				lastMouseX = e.clientX;
+				lastMouseY = e.clientY;
+				lastMouseTime = now;
+				hasMouseMoved = true;
+
+				normX = Math.max(-1, Math.min(1, dx / Math.max(220, window.innerWidth * 0.35)));
+
+				if (dist < 42) {
+					targetIdx = ANGLE_MAP.center;
+					currentThetaDeg = 0;
+				} else {
+					const theta = Math.atan2(dy, dx);
+					currentThetaDeg = (theta * 180) / Math.PI;
+					targetIdx = angleDegToFrameIndex(currentThetaDeg);
+				}
+
+				updateSplitTypography(normX);
+			},
+			{ passive: true }
+		);
+
+		function loop(now: number) {
+			if (reducedMotion) {
+				const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+				drawFrame(frame);
+				updateSplitTypography(0);
+				return;
+			}
+
+			cursorVelocity *= 0.94;
+
+			if (playingAction) {
+				const elapsed = (now - actionStartTime) / 1000;
+				const actionIdx = Math.floor(elapsed * ACTION_FPS);
+				if (actionIdx >= ACTION_COUNT) {
+					playingAction = false;
+					const cb = pendingActionCallback;
+					pendingActionCallback = null;
+					cb?.();
+				} else {
+					const frame = duckFramesStore.getActionFrame(actionIdx);
+					drawFrame(frame);
+					updateHudSvg(currentThetaDeg, actionIdx, cursorVelocity);
+					requestAnimationFrame(loop);
+					return;
+				}
+			}
+
+			// Mobile / touch sem mouse: alterna suavemente entre olhar esquerda e direita
+			if (!hasMouseMoved || isCoarsePointer) {
+				const t = now * 0.001;
+				const sway = Math.sin(t * 0.85); // -1 .. 1
+				normX = sway * 0.75;
+				currentThetaDeg = sway >= 0 ? 0 : 180;
+				targetIdx = sway >= 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
+				if (Math.abs(sway) < 0.22) {
+					targetIdx = ANGLE_MAP.center;
+				}
+				updateSplitTypography(normX);
+			}
+
+			const delta = shortestCircularDelta(currentIdx, targetIdx, LOOK_AROUND_COUNT);
+			currentIdx =
+				((currentIdx + delta * 0.14) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) %
+				LOOK_AROUND_COUNT;
+
+			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(currentIdx);
+			drawFrame(frame);
+			updateHudSvg(currentThetaDeg, resolvedIndex, cursorVelocity);
+
+			requestAnimationFrame(loop);
+		}
+
+		resize();
+		window.addEventListener('resize', resize);
+
+		duckFramesStore.subscribe(() => {
+			if (reducedMotion) {
+				const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+				drawFrame(frame);
+			}
+		});
+
+		duckFramesStore.init().then(() => {
+			const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+			drawFrame(frame);
+			updateSplitTypography(0);
+			if (!reducedMotion) {
+				requestAnimationFrame(loop);
+			}
+		});
+	})();
+</script>

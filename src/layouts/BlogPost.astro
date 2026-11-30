@@ -97,5 +97,21 @@ const {
 			</article>
 		</main>
 		<Footer />
+		<script is:inline>
+			(() => {
+				try {
+					const key = 'duckai_read_articles';
+					const raw = localStorage.getItem(key);
+					const list = raw ? JSON.parse(raw) : [];
+					const path = window.location.pathname.replace(/\/+$/, '') || '/';
+					if (Array.isArray(list) && !list.includes(path)) {
+						list.push(path);
+						localStorage.setItem(key, JSON.stringify(list.slice(-50)));
+					}
+				} catch {
+					// Ignore storage restrictions
+				}
+			})();
+		</script>
 	</body>
 </html>

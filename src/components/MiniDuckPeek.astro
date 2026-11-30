@@ -1,0 +1,169 @@
+---
+interface Props {
+	id: string;
+	label?: string;
+	align?: 'left' | 'right';
+}
+
+const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
+---
+
+<div class:list={['mini-duck-peek', `mini-duck-${align}`]} data-mini-duck-id={id}>
+	<div class="mini-duck-canvas-box">
+		<canvas id={id} class="mini-duck-canvas" aria-hidden="true"></canvas>
+		<div class="mini-duck-mask" aria-hidden="true"></div>
+	</div>
+	{label && <span class="mini-duck-label">{label}</span>}
+</div>
+
+<script>
+	import { LOOK_AROUND_COUNT, duckFramesStore } from '../lib/duckFramesStore';
+
+	const ANGLE_MAP = {
+		center: 0,
+		0: 24,
+		45: 152,
+		90: 145,
+		135: 136,
+		180: 124,
+		225: 89,
+		270: 74,
+		315: 54,
+	} as const;
+
+	const CALIBRATED = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
+	function shortestDelta(from: number, to: number, total: number): number {
+		let d = (to - from) % total;
+		if (d > total / 2) d -= total;
+		if (d < -total / 2) d += total;
+		return d;
+	}
+
+	function degToIdx(deg: number): number {
+		const a = ((deg % 360) + 360) % 360;
+		const sec = Math.floor(a / 45) % 8;
+		const next = (sec + 1) % 8;
+		const a0 = CALIBRATED[sec];
+		const f0 = ANGLE_MAP[a0];
+		const f1 = ANGLE_MAP[CALIBRATED[next]];
+		const t = (a - a0) / 45;
+		return ((f0 + shortestDelta(f0, f1, LOOK_AROUND_COUNT) * t) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) % LOOK_AROUND_COUNT;
+	}
+
+	(() => {
+		const canvases = Array.from(document.querySelectorAll('.mini-duck-canvas')) as HTMLCanvasElement[];
+		if (!canvases.length) return;
+		if ((window as Window & { __MINI_DUCKS_BOUND__?: boolean }).__MINI_DUCKS_BOUND__) return;
+		(window as Window & { __MINI_DUCKS_BOUND__?: boolean }).__MINI_DUCKS_BOUND__ = true;
+
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let pointerX = window.innerWidth * 0.5;
+		let pointerY = window.innerHeight * 0.5;
+		let hasPointer = false;
+
+		window.addEventListener(
+			'pointermove',
+			(e) => {
+				if (e.pointerType === 'touch') return;
+				pointerX = e.clientX;
+				pointerY = e.clientY;
+				hasPointer = true;
+			},
+			{ passive: true }
+		);
+
+		const instances = canvases.map((canvas) => {
+			const ctx = canvas.getContext('2d');
+			return {
+				canvas,
+				ctx,
+				w: 0,
+				h: 0,
+				currentIdx: ANGLE_MAP.center,
+				targetIdx: ANGLE_MAP.center,
+			};
+		});
+
+		function resizeAll() {
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			instances.forEach((inst) => {
+				const rect = inst.canvas.getBoundingClientRect();
+				if (!rect.width || !rect.height || !inst.ctx) return;
+				inst.w = rect.width;
+				inst.h = rect.height;
+				inst.canvas.width = Math.round(rect.width * dpr);
+				inst.canvas.height = Math.round(rect.height * dpr);
+				inst.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			});
+		}
+
+		function drawPeek(inst: (typeof instances)[number], frame: ImageBitmap | HTMLImageElement | null) {
+			if (!inst.ctx || !frame || !inst.w || !inst.h) return;
+			inst.ctx.clearRect(0, 0, inst.w, inst.h);
+
+			const fw = 'width' in frame ? frame.width : 1080;
+			const fh = 'height' in frame ? frame.height : 1920;
+			// Recorte da cintura para cima (top ~56% do frame)
+			const cropH = fh * 0.56;
+			const scale = Math.max(inst.w / fw, inst.h / cropH) * 1.04;
+			const dw = fw * scale;
+			const dh = cropH * scale;
+			const dx = (inst.w - dw) / 2;
+			const dy = inst.h - dh + 6;
+
+			inst.ctx.drawImage(frame, 0, fh * 0.08, fw, cropH, dx, dy, dw, dh);
+		}
+
+		function loop(now: number) {
+			instances.forEach((inst) => {
+				if (reducedMotion) {
+					const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+					drawPeek(inst, frame);
+					return;
+				}
+
+				if (hasPointer) {
+					const rect = inst.canvas.getBoundingClientRect();
+					const cx = rect.left + rect.width * 0.5;
+					const cy = rect.top + rect.height * 0.5;
+					const dx = pointerX - cx;
+					const dy = pointerY - cy;
+					if (Math.hypot(dx, dy) < 30) {
+						inst.targetIdx = ANGLE_MAP.center;
+					} else {
+						inst.targetIdx = degToIdx((Math.atan2(dy, dx) * 180) / Math.PI);
+					}
+				} else {
+					const sway = Math.sin(now * 0.0011);
+					inst.targetIdx = Math.abs(sway) < 0.25 ? ANGLE_MAP.center : sway > 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
+				}
+
+				const delta = shortestDelta(inst.currentIdx, inst.targetIdx, LOOK_AROUND_COUNT);
+				inst.currentIdx =
+					((inst.currentIdx + delta * 0.14) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) %
+					LOOK_AROUND_COUNT;
+
+				const { frame } = duckFramesStore.getLookAroundFrame(inst.currentIdx);
+				drawPeek(inst, frame);
+			});
+
+			if (!reducedMotion) {
+				requestAnimationFrame(loop);
+			}
+		}
+
+		resizeAll();
+		window.addEventListener('resize', resizeAll);
+		duckFramesStore.init().then(() => {
+			if (reducedMotion) {
+				instances.forEach((inst) => {
+					const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+					drawPeek(inst, frame);
+				});
+			} else {
+				requestAnimationFrame(loop);
+			}
+		});
+	})();
+</script>

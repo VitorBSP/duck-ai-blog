@@ -1,101 +1,135 @@
 ---
 import { getCollection } from 'astro:content';
+import DuckHero from '../components/DuckHero.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import MiniDuckPeek from '../components/MiniDuckPeek.astro';
 import NewsletterBox from '../components/NewsletterBox.astro';
 import ProjectBadge from '../components/ProjectBadge.astro';
 import UnderConstruction from '../components/UnderConstruction.astro';
 import MainLayout from '../layouts/MainLayout.astro';
-import {
-	BRAND_HANDLE_LABEL,
-	PHASE1_PROJECTS,
-	SITE_DESCRIPTION,
-	SITE_TAGLINE,
-	SITE_TITLE,
-} from '../consts';
+import { PHASE1_PROJECTS, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import '../styles/obsidian-home.css';
 
 const posts = (await getCollection('blog'))
 	.filter((p) => !p.data.draft)
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-const liveProducts = [
-	PHASE1_PROJECTS['ainda-da'],
+const heroArticles = posts.map((p) => ({
+	id: p.id,
+	title: p.data.title,
+	description: p.data.description,
+	project: p.data.project,
+	readingTimeMinutes: p.data.readingTimeMinutes,
+}));
+
+// Coleta tags únicas dos artigos publicados para filtro funcional por tags
+const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags))).slice(0, 8);
+
+const featuredProjects = [
+	{
+		name: PHASE1_PROJECTS['ainda-da'].name,
+		kicker: 'MONTE CARLO · SÉRIE A',
+		badge: 'LIVE',
+		accent: 'amber',
+		description: PHASE1_PROJECTS['ainda-da'].description,
+		meta: '100.000 SIMS / RODADA',
+		url: PHASE1_PROJECTS['ainda-da'].url,
+	},
 	{
 		name: 'Viajador',
-		tagline: 'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline',
+		kicker: 'OFFLINE-FIRST · PWA',
+		badge: 'PWA',
+		accent: 'teal',
+		description: 'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline pensados para funcionar sem depender de sinal.',
+		meta: 'GUIA DE BOLSO',
 		url: 'https://vitorbsp.github.io/viajador/',
+	},
+	{
+		name: PHASE1_PROJECTS['radar-eleitoral'].name,
+		kicker: 'DADOS ABERTOS · TSE',
+		badge: 'OPEN DATA',
+		accent: 'teal',
+		description: PHASE1_PROJECTS['radar-eleitoral'].description,
+		meta: 'CUSTO ZERO · ZERO VIÉS',
+		url: PHASE1_PROJECTS['radar-eleitoral'].url,
 	},
 ];
 ---
 
-<MainLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
-	<section class="hero">
-		<div class="container hero-grid">
-			<div>
-				<p class="eyebrow">{BRAND_HANDLE_LABEL}</p>
-				<h1 class="hero-title">{SITE_TAGLINE}</h1>
-				<p class="hero-lead">
-					Construindo em público ferramentas orientadas por dados (das probabilidades no futebol do{' '}
-					<strong>Ainda Dá</strong> à transparência estatística do <strong>Radar Eleitoral</strong>),
-					com engenharia enxuta e rigor metodológico.
-				</p>
-				<div class="hero-actions">
-					<a class="btn btn-primary" href="/blog">Ler artigos recentes</a>
-					<a class="btn btn-secondary" href="/projetos">Explorar projetos</a>
+<MainLayout title={SITE_TITLE} description={SITE_DESCRIPTION} obsidianHome={true}>
+	<DuckHero articles={heroArticles} />
+
+	<!-- 1. PROJETOS EM DESTAQUE + MINI-PATO #1 -->
+	<section id="projetos" class="section" aria-labelledby="featured-projects-heading">
+		<div class="container">
+			<div class="obs-section-head-with-duck">
+				<div>
+					<span class="obs-eyebrow">Produtos no ar · Fase 1</span>
+					<h2 id="featured-projects-heading" class="section-title" style="margin-top: 0.35rem;">
+						Ferramentas públicas em produção.
+					</h2>
+					<p class="section-subtitle">
+						Projetos construídos em público com estatística aplicada, engenharia enxuta e código aberto.
+					</p>
 				</div>
+
+				<MiniDuckPeek id="mini-duck-projects" label="OBSERVANDO" align="right" />
 			</div>
 
-			<aside class="hero-aside" aria-label="Produtos ativos na Fase 1">
-				<p class="aside-label">Produtos no ar · Fase 1</p>
-				<ul class="active-project-list">
-					{
-						liveProducts.map((proj) => (
-							<li class="active-project-row">
-								<div>
-									<a
-										class="active-project-name"
-										href={proj.url}
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										{proj.name}
-									</a>
-									<p class="active-project-desc">{proj.tagline}</p>
+			<div class="obs-projects-grid">
+				{
+					featuredProjects.map((proj) => (
+						<article class="obs-card">
+							<div>
+								<div class="obs-card-top">
+									<span class={proj.accent === 'amber' ? 'obs-pill-amber' : 'obs-pill-teal'}>
+										● {proj.kicker}
+									</span>
+									<span class="obs-status-tag">{proj.badge}</span>
 								</div>
+								<h3 class="obs-card-title">{proj.name}</h3>
+								<p class="obs-card-desc">{proj.description}</p>
+							</div>
+							<div class="obs-card-foot">
+								<span>{proj.meta}</span>
 								<a
-									class="active-project-link"
+									class="obs-card-link"
 									href={proj.url}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
 									Abrir ↗
 								</a>
-							</li>
-						))
-					}
-				</ul>
-			</aside>
+							</div>
+						</article>
+					))
+				}
+			</div>
 		</div>
 	</section>
 
-	<section class="section" aria-labelledby="latest-articles-heading">
+	<!-- 2. PUBLICAÇÕES RECENTES + FILTRO FUNCIONAL POR TAGS -->
+	<section id="artigos" class="section" aria-labelledby="latest-articles-heading">
 		<div class="container">
 			<div class="section-header">
 				<div>
-					<h2 id="latest-articles-heading" class="section-title">Publicações Recentes</h2>
-					<p class="section-subtitle">
-						Estudos técnicos, bastidores de produto e análises com fontes verificáveis.
-					</p>
+					<span class="obs-eyebrow">Publicações Recentes</span>
+					<h2 id="latest-articles-heading" class="section-title" style="margin-top: 0.35rem;">
+						Bastidores de código, dados e estatística.
+					</h2>
 				</div>
 
 				{
 					posts.length > 0 && (
-						<div class="filter-bar" role="group" aria-label="Filtrar artigos por projeto">
-							<button class="filter-btn is-active" type="button" data-filter="all">Todos</button>
-							<button class="filter-btn" type="button" data-filter="blog-central">Duck AI</button>
-							<button class="filter-btn" type="button" data-filter="ainda-da">Ainda Dá</button>
-							<button class="filter-btn" type="button" data-filter="radar-eleitoral">
-								Radar Eleitoral
+						<div class="filter-bar" role="group" aria-label="Filtrar artigos por tag">
+							<button class="filter-btn is-active" type="button" data-tag-filter="all">
+								Todos ({posts.length})
 							</button>
+							{allTags.map((tag) => (
+								<button class="filter-btn" type="button" data-tag-filter={tag}>
+									#{tag}
+								</button>
+							))}
 						</div>
 					)
 				}
@@ -105,7 +139,11 @@ const liveProducts = [
 				posts.length > 0 ? (
 					<div id="home-post-grid" class="post-grid">
 						{posts.map((post) => (
-							<article class="post-card" data-project={post.data.project}>
+							<article
+								class="post-card"
+								data-project={post.data.project}
+								data-tags={post.data.tags.join(',')}
+							>
 								<div>
 									<div class="post-card-meta">
 										<ProjectBadge project={post.data.project} />
@@ -132,23 +170,30 @@ const liveProducts = [
 		</div>
 	</section>
 
-	<section class="section section-bordered">
+	<!-- 3. BOLETIM TÉCNICO SEMANAL + MINI-PATO #2 -->
+	<section id="boletim" class="section">
 		<div class="container">
-			<NewsletterBox idPrefix="home-nl" />
+			<div class="obs-newsletter-wrap">
+				<div class="obs-newsletter-peek-slot">
+					<MiniDuckPeek id="mini-duck-newsletter" label="" align="right" />
+				</div>
+				<NewsletterBox idPrefix="home-nl" />
+			</div>
 		</div>
 	</section>
 </MainLayout>
 
 <script is:inline>
 	(() => {
-		const buttons = document.querySelectorAll('.filter-btn[data-filter]');
+		const buttons = document.querySelectorAll('.filter-btn[data-tag-filter]');
 		const cards = document.querySelectorAll('#home-post-grid .post-card');
 		buttons.forEach((btn) => {
 			btn.addEventListener('click', () => {
-				const filter = btn.dataset.filter;
+				const tag = btn.dataset.tagFilter;
 				buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
 				cards.forEach((card) => {
-					const show = filter === 'all' || card.dataset.project === filter;
+					const tags = (card.dataset.tags || '').split(',');
+					const show = tag === 'all' || tags.includes(tag);
 					card.style.display = show ? 'flex' : 'none';
 				});
 			});
