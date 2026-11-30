@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duck AI · Vítor Pereira — Estatística, IA e Open Code</title>
+
+  <!-- Google Fonts: Space Grotesk (Display), Inter (Body), JetBrains Mono (Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#07090D',
+            surface: '#0D121A',
+            petrol: {
+              DEFAULT: '#19495B',
+              light: '#276980',
+              bright: '#389BB8',
+              dark: '#0D2D3A'
+            },
+            amberduck: {
+              DEFAULT: '#F59B1A',
+              light: '#FFC04D',
+              dark: '#D9760B'
+            },
+            ink: '#F3F6F9',
+            muted: '#8A96A6'
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #07090D;
+      --surface-card: #0D121A;
+      --petrol: #19495B;
+      --petrol-bright: #389BB8;
+      --amber: #F59B1A;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: #F3F6F9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle architectural statistical grid */
+    .bg-stat-grid {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+    }
+
+    /* Subtle Bayer / Film Grain Overlay */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Blueprint cursor-tracking spotlight card */
+    .blueprint-card {
+      position: relative;
+      background: rgba(13, 18, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+      transition: border-color 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+    }
+    .blueprint-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        380px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(56, 155, 184, 0.16),
+        rgba(245, 155, 26, 0.05) 38%,
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blueprint-card:hover::before {
+      opacity: 1;
+    }
+    .blueprint-card:hover {
+      border-color: rgba(56, 155, 184, 0.38);
+      box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.85);
+    }
+    .blueprint-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Split Typography dynamic transition ("either." style) */
+    .split-word {
+      transition: color 0.25s ease, text-shadow 0.25s ease, opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+
+    /* Custom Data-Beacon Cursor */
+    body.data-cursor-active {
+      cursor: none;
+    }
+    body.data-cursor-active a,
+    body.data-cursor-active button,
+    body.data-cursor-active input,
+    body.data-cursor-active label {
+      cursor: none;
+    }
+
+    #data-beacon {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 90;
+      pointer-events: none;
+      transform: translate3d(-200px, -200px, 0);
+      transition: opacity 0.2s ease;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07090D;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 155, 184, 0.5);
+    }
+  </style>
+</head>
+
+<body class="bg-obsidian text-ink selection:bg-petrol-bright/30 selection:text-white">
+  <!-- Film Grain Overlay -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Toggleable Glowing Amber Data-Beacon Cursor (Pouterby-inspired) -->
+  <div id="data-beacon" class="opacity-0" aria-hidden="true">
+    <div class="relative -translate-x-1/2 -translate-y-1/2">
+      <!-- Outer pulse ring -->
+      <div class="h-8 w-8 rounded-full border border-amberduck/60 bg-amberduck/10 shadow-[0_0_24px_rgba(245,155,26,0.45)]"></div>
+      <!-- Center glowing dot -->
+      <div class="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amberduck-light shadow-[0_0_10px_#FFC04D]"></div>
+      <!-- Micro-coordinates tag -->
+      <div id="beacon-coords" class="absolute left-6 top-5 whitespace-nowrap rounded-md border border-amberduck/30 bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wider text-amberduck-light backdrop-blur-md">
+        x:0 y:0 · 0°
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MINIMAL OBSIDIAN TOP NAVBAR                                           -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-obsidian/75 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <!-- Duck AI Logo Badge -->
+      <a href="#inicio" class="group flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-surface shadow-inner transition-colors group-hover:border-petrol-bright/50">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="2.8" y="7.5" width="9.8" height="7.8" rx="2.4" stroke="#F4F7F9" stroke-width="2.1" />
+            <rect x="15.4" y="7.5" width="9.8" height="7.8" rx="2.4" stroke="#F4F7F9" stroke-width="2.1" />
+            <path d="M12.6 11H15.4" stroke="#F4F7F9" stroke-width="2.1" stroke-linecap="round" />
+            <circle cx="8" cy="11.4" r="1.5" fill="#389BB8" />
+            <circle cx="20" cy="11.4" r="1.5" fill="#389BB8" />
+            <path d="M10.2 19.2C10.2 18 11.9 17.4 14 17.4C16.1 17.4 17.8 18 17.8 19.2C17.8 20.8 16 21.8 14 21.8C12 21.8 10.2 20.8 10.2 19.2Z" fill="#F59B1A" />
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display text-sm font-semibold tracking-tight text-ink">Duck AI</span>
+          <span class="font-mono text-[10px] tracking-wider text-muted">VÍTOR PEREIRA · OPEN CODE</span>
+        </div>
+      </a>
+
+      <!-- Navigation -->
+      <nav class="hidden items-center gap-7 md:flex">
+        <a href="#inicio" class="text-xs font-medium text-muted transition-colors hover:text-ink">Início</a>
+        <a href="#artigos" class="text-xs font-medium text-muted transition-colors hover:text-ink">Artigos</a>
+        <a href="#projetos" class="text-xs font-medium text-muted transition-colors hover:text-ink">Projetos</a>
+        <a href="#boletim" class="text-xs font-medium text-muted transition-colors hover:text-ink">Sobre</a>
+      </nav>
+
+      <!-- Cursor Dados Toggle -->
+      <div class="flex items-center gap-2.5">
+        <button id="btn-toggle-beacon" type="button"
+                class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/90 px-3 py-1.5 font-mono text-[10px] font-medium text-muted transition-all hover:border-amberduck/40 hover:text-ink">
+          <span id="beacon-dot" class="h-1.5 w-1.5 rounded-full bg-muted transition-colors"></span>
+          <span>Cursor Dados: <strong id="beacon-state" class="text-ink">OFF</strong></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HERO STAGE: 360° CURSOR-TRACKING MASCOT + SPLIT TYPOGRAPHY            -->
+  <!-- Inspired by Scrolltide's "Pouterby" + "either."                       -->
+  <!-- ===================================================================== -->
+  <section id="inicio" class="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-obsidian bg-stat-grid pt-20 pb-8">
+    <!-- Ambient Petrol-Teal & Amber Studio Lighting -->
+    <div id="hero-ambient" class="pointer-events-none absolute inset-0"
+         style="background:
+           radial-gradient(circle at 50% 48%, rgba(25, 73, 91, 0.34) 0%, rgba(13, 45, 58, 0.12) 34%, rgba(7, 9, 13, 0) 68%),
+           radial-gradient(circle at 72% 30%, rgba(245, 155, 26, 0.08) 0%, rgba(7, 9, 13, 0) 45%);">
+    </div>
+
+    <!-- Top Micro-Kicker -->
+    <div class="relative z-20 mx-auto mt-3 flex max-w-7xl flex-col items-center px-4 text-center">
+      <div class="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-surface/80 px-3.5 py-1.5 backdrop-blur-md">
+        <span class="relative flex h-2 w-2">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amberduck opacity-75"></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-amberduck"></span>
+        </span>
+        <span class="font-mono text-[10px] font-medium tracking-[0.16em] text-muted sm:text-[11px]">
+          VÍTOR PEREIRA · ESTATÍSTICA · IA · OPEN CODE
+        </span>
+      </div>
+    </div>
+
+    <!-- CENTER INTERACTIVE STAGE: Split Typography + Mascot Canvas -->
+    <div class="relative z-10 mx-auto my-auto flex w-full max-w-7xl flex-col items-center justify-center px-4 py-4 sm:px-6 lg:px-8">
+      <div class="relative grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-12">
+
+        <!-- LEFT FLANK: "Estatística." (Dynamic Weight-Swap) -->
+        <div id="flank-left" class="order-2 flex flex-col items-center text-center lg:order-1 lg:col-span-4 lg:items-end lg:pr-4 lg:text-right">
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-petrol-bright">
+            MODELOS · PROBABILIDADES · TSE
+          </span>
+          <h1 id="word-left" class="split-word mt-2 font-display text-4xl font-semibold tracking-[-0.04em] text-ink/85 sm:text-5xl xl:text-6xl">
+            Estatística.
+          </h1>
+          <p class="mt-2.5 max-w-xs text-xs leading-relaxed text-muted">
+            Simulações de Monte Carlo, dados abertos e transparência metodológica sem achismo.
+          </p>
+        </div>
+
+        <!-- CENTER STAGE: 2.5D/3D-Projected Duck AI Mascot Canvas -->
+        <div class="relative order-1 flex flex-col items-center justify-center lg:order-2 lg:col-span-4">
+          <div id="hero-canvas-wrap" class="relative h-[340px] w-full max-w-[420px] sm:h-[420px] lg:h-[460px]">
+            <canvas id="hero-duck-canvas" class="h-full w-full touch-none"></canvas>
+          </div>
+
+          <!-- Floating Recommendation Card ("Deixar o Pato escolher ✦") -->
+          <div id="duck-pick-card"
+               class="pointer-events-none absolute -bottom-2 left-1/2 z-30 w-[92%] max-w-sm -translate-x-1/2 translate-y-4 rounded-2xl border border-amberduck/40 bg-surface/95 p-4 opacity-0 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all duration-300">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span id="pick-badge" class="font-mono text-[10px] uppercase tracking-wider text-amberduck">O PATO ESCOLHEU ✦</span>
+                <h3 id="pick-title" class="mt-1 font-display text-base font-semibold text-ink">Radar Eleitoral</h3>
+              </div>
+              <button id="close-pick-card" type="button" class="rounded-lg p-1 text-muted hover:bg-white/10 hover:text-ink" aria-label="Fechar recomendação">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <p id="pick-desc" class="mt-1.5 text-xs leading-relaxed text-muted">
+              Transparência estatística e modelagem reproduzível sobre dados abertos do TSE.
+            </p>
+            <div class="mt-3 flex items-center justify-between">
+              <span id="pick-meta" class="font-mono text-[10px] text-petrol-bright">PROJETO · FASE 1</span>
+              <button id="pick-action-btn" type="button" class="rounded-lg bg-amberduck px-3 py-1.5 font-mono text-[11px] font-semibold text-obsidian transition-colors hover:bg-amberduck-light">
+                Abrir agora ↗
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT FLANK: "Open Code." (Dynamic Weight-Swap) -->
+        <div id="flank-right" class="order-3 flex flex-col items-center text-center lg:order-3 lg:col-span-4 lg:items-start lg:pl-4 lg:text-left">
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-amberduck">
+            PRODUTOS REAIS · IA · ASTRO
+          </span>
+          <h2 id="word-right" class="split-word mt-2 font-display text-4xl font-semibold tracking-[-0.04em] text-ink/85 sm:text-5xl xl:text-6xl">
+            Open Code.
+          </h2>
+          <p class="mt-2.5 max-w-xs text-xs leading-relaxed text-muted">
+            Engenharia enxuta construída em público com IA crítica e ferramentas abertas.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM INTERACTIVE POSE PILLS & "DEIXAR O PATO ESCOLHER" -->
+    <div class="relative z-20 mx-auto flex w-full max-w-4xl flex-col items-center gap-3 px-4">
+      <div class="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-surface/80 p-2 backdrop-blur-xl">
+        <button type="button" data-pose="track" class="pose-pill active rounded-xl bg-petrol/40 border border-petrol-bright/50 px-3.5 py-2 font-mono text-[11px] font-medium text-ink transition-all">
+          Seguir Cursor
+        </button>
+        <button type="button" data-pose="wave" class="pose-pill rounded-xl border border-transparent bg-white/[0.03] px-3.5 py-2 font-mono text-[11px] font-medium text-muted transition-all hover:border-white/15 hover:text-ink">
+          Acenar
+        </button>
+        <button type="button" data-pose="glasses" class="pose-pill rounded-xl border border-transparent bg-white/[0.03] px-3.5 py-2 font-mono text-[11px] font-medium text-muted transition-all hover:border-white/15 hover:text-ink">
+          Ajustar Óculos
+        </button>
+        <button type="button" data-pose="magnifier" class="pose-pill rounded-xl border border-transparent bg-white/[0.03] px-3.5 py-2 font-mono text-[11px] font-medium text-muted transition-all hover:border-white/15 hover:text-ink">
+          Lupa / Dados
+        </button>
+
+        <span class="mx-1 hidden h-5 w-[1px] bg-white/10 sm:block"></span>
+
+        <button id="btn-duck-choose" type="button"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amberduck to-amberduck-light px-4 py-2 font-mono text-[11px] font-semibold text-obsidian shadow-[0_0_24px_rgba(245,155,26,0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_32px_rgba(245,155,26,0.5)] active:scale-[0.98]">
+          Deixar o Pato escolher ✦
+        </button>
+      </div>
+
+      <p class="font-mono text-[10px] tracking-wider text-muted/75">
+        Mova o cursor (ou arraste no celular) — o mascote acompanha em 360°
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- EDITORIAL SECTIONS BELOW HERO                                         -->
+  <!-- ===================================================================== -->
+  <main class="relative z-20 border-t border-white/[0.07] bg-obsidian">
+
+    <!-- 1. PRODUTOS NO AR · FASE 1 (With Live Mini Duck #1 Peeking Above) -->
+    <section id="projetos" class="mx-auto max-w-6xl px-5 pt-20 pb-16 sm:px-8 lg:pt-28">
+      <div class="relative flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-petrol-bright">Produtos no ar · Fase 1</span>
+          <h2 class="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
+            Ferramentas públicas em produção.
+          </h2>
+          <p class="mt-2 max-w-xl text-sm text-muted">
+            Passe o mouse sobre os projetos — o mini pato analisa cada card em tempo real.
+          </p>
+        </div>
+
+        <!-- LIVE MINI DUCK #1 (Peeking above the project cards grid) -->
+        <div class="relative flex items-end justify-center md:justify-end">
+          <div class="relative h-[126px] w-[156px] overflow-hidden">
+            <canvas id="mini-duck-projects" class="h-full w-full"></canvas>
+          </div>
+          <span id="mini-duck-projects-label" class="pointer-events-none absolute -top-1 right-2 rounded-md border border-white/10 bg-surface/90 px-2 py-0.5 font-mono text-[9px] text-petrol-bright backdrop-blur-md">
+            OBSERVANDO
+          </span>
+        </div>
+      </div>
+
+      <!-- 3 Blueprint Project Cards -->
+      <div class="mt-2 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <!-- Ainda Dá -->
+        <article class="project-watch-card blueprint-card group flex flex-col justify-between rounded-2xl p-6" data-watch-dir="-0.75" data-project-name="Ainda Dá">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-amberduck">
+                <span class="h-2 w-2 rounded-full bg-amberduck"></span>
+                Monte Carlo
+              </span>
+              <span class="rounded-md border border-amberduck/25 bg-amberduck/10 px-2 py-0.5 font-mono text-[10px] text-amberduck">LIVE</span>
+            </div>
+            <h3 class="mt-4 font-display text-xl font-semibold tracking-tight text-ink group-hover:text-amberduck-light transition-colors">
+              Ainda Dá
+            </h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">
+              Probabilidades matemáticas no futebol brasileiro trocando achismo de tabela por simulações reais.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
+            <span class="font-mono text-[10px] text-muted">10.000 SIMS / RODADA</span>
+            <a href="#artigos" class="font-mono text-xs font-medium text-ink transition-colors group-hover:text-amberduck">
+              Abrir ↗
+            </a>
+          </div>
+        </article>
+
+        <!-- Viajador -->
+        <article class="project-watch-card blueprint-card group flex flex-col justify-between rounded-2xl p-6" data-watch-dir="0" data-project-name="Viajador">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-petrol-bright">
+                <span class="h-2 w-2 rounded-full bg-petrol-bright"></span>
+                Offline-First
+              </span>
+              <span class="rounded-md border border-petrol-bright/25 bg-petrol/20 px-2 py-0.5 font-mono text-[10px] text-petrol-bright">PWA</span>
+            </div>
+            <h3 class="mt-4 font-display text-xl font-semibold tracking-tight text-ink group-hover:text-petrol-bright transition-colors">
+              Viajador
+            </h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">
+              Roteiros inteligentes, idiomas na rua e GuIA de bolso offline pensados para funcionar sem depender de sinal.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
+            <span class="font-mono text-[10px] text-muted">GUIA DE BOLSO</span>
+            <a href="#artigos" class="font-mono text-xs font-medium text-ink transition-colors group-hover:text-petrol-bright">
+              Abrir ↗
+            </a>
+          </div>
+        </article>
+
+        <!-- Radar Eleitoral -->
+        <article class="project-watch-card blueprint-card group flex flex-col justify-between rounded-2xl p-6" data-watch-dir="0.75" data-project-name="Radar Eleitoral">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                Dados TSE
+              </span>
+              <span class="rounded-md border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 font-mono text-[10px] text-emerald-400">OPEN DATA</span>
+            </div>
+            <h3 class="mt-4 font-display text-xl font-semibold tracking-tight text-ink group-hover:text-emerald-300 transition-colors">
+              Radar Eleitoral
+            </h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">
+              Transparência estatística com dados do TSE, validação de recortes e modelagem reproduzível.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
+            <span class="font-mono text-[10px] text-muted">CUSTO ZERO</span>
+            <a href="#artigos" class="font-mono text-xs font-medium text-emerald-400 transition-colors group-hover:text-emerald-300">
+              Em destaque ↗
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. PUBLICAÇÕES RECENTES (Filterable + Reader Modal) -->
+    <section id="artigos" class="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+      <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-petrol-bright">Publicações Recentes</span>
+          <h2 class="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
+            Bastidores de código, dados e estatística.
+          </h2>
+        </div>
+
+        <!-- Filter Pills -->
+        <div id="filter-bar" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filtrar artigos">
+          <button type="button" data-filter="Todos" class="filter-pill rounded-full border border-petrol-bright/50 bg-petrol/30 px-4 py-1.5 font-mono text-xs font-medium text-ink transition-all">
+            Todos
+          </button>
+          <button type="button" data-filter="Duck AI" class="filter-pill rounded-full border border-white/10 bg-surface/70 px-4 py-1.5 font-mono text-xs font-medium text-muted transition-all hover:border-white/25 hover:text-ink">
+            Duck AI
+          </button>
+          <button type="button" data-filter="Ainda Dá" class="filter-pill rounded-full border border-white/10 bg-surface/70 px-4 py-1.5 font-mono text-xs font-medium text-muted transition-all hover:border-white/25 hover:text-ink">
+            Ainda Dá
+          </button>
+          <button type="button" data-filter="Radar Eleitoral" class="filter-pill rounded-full border border-white/10 bg-surface/70 px-4 py-1.5 font-mono text-xs font-medium text-muted transition-all hover:border-white/25 hover:text-ink">
+            Radar Eleitoral
+          </button>
+        </div>
+      </div>
+
+      <!-- Articles Grid -->
+      <div id="articles-grid" class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2"></div>
+    </section>
+
+    <!-- 3. BOLETIM TÉCNICO SEMANAL (With Live Mini Duck #2 Peeking Top-Right) -->
+    <section id="boletim" class="mx-auto max-w-6xl px-5 pt-10 pb-24 sm:px-8">
+      <div class="relative mt-12">
+        <!-- LIVE MINI DUCK #2 (Peeking over top-right edge of the card) -->
+        <div class="pointer-events-none absolute -top-[104px] right-4 z-20 h-[116px] w-[144px] overflow-hidden sm:right-10">
+          <canvas id="mini-duck-newsletter" class="h-full w-full"></canvas>
+        </div>
+
+        <div class="blueprint-card relative overflow-hidden rounded-3xl p-8 sm:p-12">
+          <div class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-petrol/25 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-amberduck/10 blur-3xl"></div>
+
+          <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-obsidian/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-amberduck">
+                Boletim Técnico Semanal
+              </span>
+              <h3 class="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
+                Dados, probabilidades e bastidores da Duck AI direto na sua caixa.
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-muted">
+                Um resumo direto ao ponto com o que entrou em produção nos projetos abertos — sem spam nem hype.
+              </p>
+            </div>
+
+            <div class="lg:col-span-5">
+              <form id="newsletter-form" class="flex flex-col gap-3 sm:flex-row">
+                <label for="newsletter-email" class="sr-only">Seu melhor e-mail</label>
+                <input id="newsletter-email" type="email" required placeholder="voce@exemplo.com.br"
+                       class="w-full rounded-xl border border-white/12 bg-obsidian/85 px-4 py-3 text-sm text-ink placeholder-muted/70 outline-none transition-colors focus:border-amberduck" />
+                <button type="submit" class="shrink-0 rounded-xl bg-ink px-5 py-3 text-xs font-semibold text-obsidian transition-all hover:bg-amberduck sm:text-sm">
+                  Inscrever
+                </button>
+              </form>
+              <p class="mt-2.5 font-mono text-[10px] text-muted/80">
+                100% gratuito · Foque no campo para ver o pato reagir.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/[0.07] bg-obsidian">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-10 text-center sm:flex-row sm:px-8 sm:text-left">
+        <p class="text-xs text-muted">
+          Duck AI · Vítor Pereira © 2026. Construído em público com Astro e transparência metodológica.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-5 font-mono text-xs text-muted">
+          <a href="#projetos" class="transition-colors hover:text-ink">Ainda Dá</a>
+          <a href="#projetos" class="transition-colors hover:text-ink">Viajador</a>
+          <a href="#projetos" class="transition-colors hover:text-ink">Radar Eleitoral</a>
+          <a href="#artigos" class="transition-colors hover:text-ink">Artigos</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- COLLAPSIBLE "LAB GOOGLE FLOW" FLOATING DRAWER (Collapsed by default)  -->
+  <!-- ===================================================================== -->
+  <aside class="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6">
+    <!-- Expanded Drawer Panel -->
+    <div id="flow-drawer" class="hidden w-[320px] rounded-2xl border border-white/12 bg-surface/95 p-4 shadow-2xl backdrop-blur-xl sm:w-[360px]">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-amberduck"></span>
+          <h4 class="font-display text-sm font-semibold text-ink">Lab Google Flow</h4>
+        </div>
+        <button id="close-flow-drawer" type="button" class="rounded-lg p-1 text-muted hover:bg-white/10 hover:text-ink" aria-label="Fechar Lab">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-obsidian/80 p-1">
+        <button id="mode-mascot-btn" type="button" class="rounded-lg bg-petrol/50 px-2.5 py-1.5 font-mono text-[10px] font-medium text-ink transition-all">
+          Mascote 2.5D
+        </button>
+        <button id="mode-flow-btn" type="button" class="rounded-lg px-2.5 py-1.5 font-mono text-[10px] font-medium text-muted transition-all hover:text-ink">
+          Vídeo Flow
+        </button>
+      </div>
+
+      <!-- Upload Local Video -->
+      <label for="flow-video-input" class="mt-3 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-obsidian/60 px-4 py-3.5 text-center transition-colors hover:border-petrol-bright/60 hover:bg-petrol/15">
+        <span class="font-mono text-[11px] font-medium text-ink">Carregar MP4 / WebM do Flow</span>
+        <span class="mt-0.5 text-[10px] text-muted">Extrai frames em memória no navegador</span>
+        <input id="flow-video-input" type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" />
+      </label>
+
+      <!-- Extraction Progress -->
+      <div id="flow-extract-wrap" class="mt-3 hidden">
+        <div class="flex items-center justify-between font-mono text-[10px]">
+          <span id="flow-extract-msg" class="text-petrol-bright">Extraindo frames...</span>
+          <span id="flow-extract-pct" class="text-ink">0%</span>
+        </div>
+        <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div id="flow-extract-bar" class="h-full rounded-full bg-amberduck transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Scrubbing Mode -->
+      <div class="mt-3 flex items-center justify-between font-mono text-[10px]">
+        <span class="text-muted">CONTROLE DO VÍDEO</span>
+        <div class="flex gap-1">
+          <button id="scrub-cursor-btn" type="button" class="rounded-md border border-petrol-bright/50 bg-petrol/30 px-2 py-0.5 text-ink">Cursor X</button>
+          <button id="scrub-scroll-btn" type="button" class="rounded-md border border-white/10 bg-obsidian px-2 py-0.5 text-muted">Scroll</button>
+        </div>
+      </div>
+
+      <!-- Sliders: Máscara Radial Obsidian & Contraste/Fusão -->
+      <div class="mt-3.5 space-y-2.5 border-t border-white/[0.08] pt-3">
+        <div>
+          <div class="flex justify-between font-mono text-[10px]">
+            <span class="text-muted">MÁSCARA RADIAL OBSIDIAN</span>
+            <span id="mask-val" class="text-ink">70%</span>
+          </div>
+          <input id="mask-slider" type="range" min="0" max="100" value="70" class="mt-1 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-white/15 accent-petrol-bright" />
+        </div>
+        <div>
+          <div class="flex justify-between font-mono text-[10px]">
+            <span class="text-muted">CONTRASTE / FUSÃO</span>
+            <span id="blend-val" class="text-ink">105%</span>
+          </div>
+          <input id="blend-slider" type="range" min="60" max="150" value="105" class="mt-1 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-white/15 accent-amberduck" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsed Trigger Pill -->
+    <button id="open-flow-drawer" type="button"
+            class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-surface/90 px-3.5 py-2 font-mono text-[10px] font-medium text-ink shadow-2xl backdrop-blur-xl transition-all hover:border-amberduck/50 hover:bg-surface">
+      <span class="h-2 w-2 rounded-full bg-amberduck"></span>
+      Lab Google Flow
+    </button>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- EDITORIAL ARTICLE READER MODAL                                        -->
+  <!-- ===================================================================== -->
+  <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/85 p-4 backdrop-blur-md">
+    <div class="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/12 bg-surface p-6 shadow-2xl sm:p-10">
+      <button id="close-article-modal" type="button" class="absolute right-5 top-5 rounded-xl border border-white/10 bg-obsidian/80 p-2 text-muted hover:text-ink" aria-label="Fechar artigo">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div id="article-modal-meta" class="font-mono text-xs text-petrol-bright"></div>
+      <h2 id="article-modal-title" class="mt-3 font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl"></h2>
+      <p id="article-modal-excerpt" class="mt-4 text-sm leading-relaxed text-muted sm:text-base"></p>
+      <div id="article-modal-body" class="mt-6 space-y-4 border-t border-white/[0.08] pt-6 text-sm leading-relaxed text-ink/90"></div>
+      <div class="mt-8 flex items-center justify-between border-t border-white/[0.08] pt-5">
+        <span class="font-mono text-[11px] text-muted">Duck AI · Leitura Editorial</span>
+        <button id="close-article-btn" type="button" class="rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-obsidian hover:bg-amberduck">
+          Fechar prévia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-[80] -translate-x-1/2 -translate-y-3 rounded-xl border border-petrol-bright/40 bg-surface/95 px-4 py-2.5 font-mono text-xs text-ink opacity-0 shadow-2xl backdrop-blur-xl transition-all duration-300">
+    Mensagem
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: DuckMascotRenderer (2.5D/3D) + Pouterby/either. Engine    -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. REAL DUCK AI ARTICLES & RECOMMENDATIONS
+       * ------------------------------------------------------------------- */
+      const ARTICLES = [
+        {
+          id: 'radar-tse',
+          category: 'Radar Eleitoral',
+          date: '25 nov 2026',
+          readTime: '7 min',
+          title: 'Os bastidores técnicos de modelar eleições com dados do TSE',
+          excerpt: 'Três perrengues reais de engenharia e estatística no Radar Eleitoral: bloqueio 403, integridade de recortes, avaliação sem taxa única e custo zero sob pressão.',
+          body: [
+            'Modelar dados abertos eleitorais exige muito mais do que baixar um CSV. No Radar Eleitoral, o pipeline enfrentou bloqueios 403 em horários críticos e mudanças de esquema entre arquivos históricos do TSE.',
+            'Cada recorte municipal e estadual passa por checagem automática de integridade contra os totais oficiais antes de ser compilado em artefatos estáticos leves na Cloudflare Pages.',
+            'Em vez de esconder incerteza atrás de um número mágico, a interface apresenta distribuições claras e mantém custo operacional zero.'
+          ]
+        },
+        {
+          id: 'ainda-da-origem',
+          category: 'Ainda Dá',
+          date: '24 nov 2026',
+          readTime: '5 min',
+          title: 'Ainda dá mesmo? Como a matemática calcula chances no futebol',
+          excerpt: 'Como o sofrimento colorado e a Copa de 2026 deram origem ao Ainda Dá, e como simulações de computador trocam achismo de tabela por probabilidades reais.',
+          body: [
+            'Na reta final do campeonato, a intuição costuma enganar. O Ainda Dá nasceu para trocar contas de padaria por simulações de Monte Carlo executadas a cada nova rodada.',
+            'Considerando força ofensiva, defensiva, mando de campo e confrontos diretos restantes, o modelo simula milhares de cenários possíveis para entregar probabilidades honestas de título, G-4 e permanência.'
+          ]
+        },
+        {
+          id: 'rebaixamento-viradas',
+          category: 'Ainda Dá',
+          date: '23 nov 2026',
+          readTime: '5 min',
+          title: 'Por que a chance de rebaixamento pode cair pela metade (ou disparar) em uma rodada',
+          excerpt: 'Do alívio do Corinthians ao salto do Inter para 94,2% no Ainda Dá: entenda a matemática simples por trás das viradas bruscas de probabilidade na reta final.',
+          body: [
+            'Quando restam poucas rodadas, o espaço amostral de combinações possíveis encolhe rapidamente. Um confronto direto não vale apenas três pontos: ele elimina cenários inteiros de sobrevivência.',
+            'Por isso, um único resultado inesperado pode fazer uma probabilidade saltar para 94,2% em 90 minutos — não é instabilidade do modelo, é a geometria das probabilidades condicionais.'
+          ]
+        },
+        {
+          id: 'porque-duck-ai',
+          category: 'Duck AI',
+          date: '23 nov 2026',
+          readTime: '4 min',
+          title: 'Por que criei a Duck AI?',
+          excerpt: 'O propósito real por trás da Duck AI: aprender na prática, tirar ideias antigas do papel, usar IA com senso crítico e montar uma operação enxuta sem custo extra.',
+          body: [
+            'A Duck AI é um laboratório pessoal para colocar estatística aplicada e engenharia de software em produção pública, mantendo código aberto e documentação transparente.',
+            'Usar IA com senso crítico significa acelerar a construção sem abrir mão de rigor estatístico, validação de dados e arquitetura enxuta.'
+          ]
+        }
+      ];
+
+      const RECOMMENDATIONS = [
+        {
+          badge: 'PROJETO · FASE 1',
+          title: 'Radar Eleitoral',
+          desc: 'Transparência estatística e modelagem reproduzível sobre dados abertos do TSE.',
+          meta: 'DADOS ABERTOS · CUSTO ZERO',
+          type: 'article',
+          articleId: 'radar-tse'
+        },
+        {
+          badge: 'PROJETO · FASE 1',
+          title: 'Ainda Dá',
+          desc: 'Probabilidades matemáticas no futebol brasileiro com 10.000 simulações de Monte Carlo.',
+          meta: 'ESTATÍSTICA · FUTEBOL',
+          type: 'article',
+          articleId: 'ainda-da-origem'
+        },
+        {
+          badge: 'PROJETO · FASE 1',
+          title: 'Viajador',
+          desc: 'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline sem depender de sinal.',
+          meta: 'OFFLINE-FIRST · PWA',
+          type: 'section',
+          target: '#projetos'
+        },
+        {
+          badge: 'ARTIGO EM DESTAQUE',
+          title: 'Por que criei a Duck AI?',
+          desc: 'Os bastidores do laboratório enxuto de estatística, IA crítica e Open Code.',
+          meta: '4 MIN DE LEITURA',
+          type: 'article',
+          articleId: 'porque-duck-ai'
+        }
+      ];
+
+      /* -------------------------------------------------------------------
+       * 2. DEDICATED REUSABLE 2.5D/3D DUCK AI MASCOT RENDERER
+       * Faithful Pixar-style matte 3D shading, petrol-teal plumage, crisp
+       * white neck ring, chunky white wayfarer glasses, hazel eyes, 3D
+       * projected amber bill, articulated wings & webbed orange feet.
+       * ------------------------------------------------------------------- */
+      class DuckMascotRenderer {
+        constructor(canvas, options = {}) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.mode = options.mode || 'full'; // 'full' | 'peek'
+          this.scaleMultiplier = options.scaleMultiplier || 1;
+
+          // Spring physics state for smooth 360° cursor tracking
+          this.targetYaw = 0;   // -1 (left) .. 1 (right)
+          this.targetPitch = 0; // -1 (up) .. 1 (down)
+          this.yaw = 0;
+          this.pitch = 0;
+          this.velYaw = 0;
+          this.velPitch = 0;
+
+          // Eye-lead (eyes look slightly ahead of head rotation)
+          this.eyeX = 0;
+          this.eyeY = 0;
+
+          // Pose & expression state
+          this.pose = 'track'; // 'track' | 'wave' | 'glasses' | 'magnifier'
+          this.mouthOpen = 0;
+          this.targetMouthOpen = 0;
+          this.browRaise = 0;
+          this.targetBrowRaise = 0;
+
+          // Natural blinking timer
+          this.blinkTimer = 2.2 + Math.random() * 2.5;
+          this.blinkVal = 1; // 1 = open, 0.08 = closed
+
+          this.time = Math.random() * 10;
+          this.width = 0;
+          this.height = 0;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          this.resize();
+        }
+
+        resize() {
+          const rect = this.canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          this.width = rect.width;
+          this.height = rect.height;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = Math.round(this.width * this.dpr);
+          this.canvas.height = Math.round(this.height * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        }
+
+        setTargetFromScreen(clientX, clientY) {
+          const rect = this.canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * (this.mode === 'peek' ? 0.55 : 0.42);
+          const dx = (clientX - cx) / Math.max(240, window.innerWidth * 0.42);
+          const dy = (clientY - cy) / Math.max(200, window.innerHeight * 0.42);
+          this.targetYaw = Math.max(-1, Math.min(1, dx));
+          this.targetPitch = Math.max(-1, Math.min(1, dy));
+        }
+
+        setPose(pose) {
+          this.pose = pose;
+          if (pose === 'wave') {
+            this.targetMouthOpen = 1;
+            this.targetBrowRaise = 0.6;
+          } else if (pose === 'glasses') {
+            this.targetMouthOpen = 0.35;
+            this.targetBrowRaise = 0.45;
+          } else if (pose === 'magnifier') {
+            this.targetMouthOpen = 0.15;
+            this.targetBrowRaise = 0.85;
+          } else {
+            this.targetMouthOpen = 0;
+            this.targetBrowRaise = 0;
+          }
+        }
+
+        update(dt) {
+          this.time += dt;
+
+          // Spring physics for organic head/body tracking
+          const stiffness = 110;
+          const damping = 16;
+          const ay = (this.targetYaw - this.yaw) * stiffness - this.velYaw * damping;
+          const ap = (this.targetPitch - this.pitch) * stiffness - this.velPitch * damping;
+          this.velYaw += ay * dt;
+          this.velPitch += ap * dt;
+          this.yaw += this.velYaw * dt;
+          this.pitch += this.velPitch * dt;
+
+          // Eye-lead moves faster than head
+          this.eyeX += (this.targetYaw - this.eyeX) * Math.min(1, dt * 14);
+          this.eyeY += (this.targetPitch - this.eyeY) * Math.min(1, dt * 14);
+
+          // Smooth mouth & eyebrow interpolation
+          this.mouthOpen += (this.targetMouthOpen - this.mouthOpen) * Math.min(1, dt * 10);
+          this.browRaise += (this.targetBrowRaise - this.browRaise) * Math.min(1, dt * 10);
+
+          // Natural blink cycle
+          this.blinkTimer -= dt;
+          if (this.blinkTimer <= 0) {
+            this.blinkTimer = 2.6 + Math.random() * 3.2;
+          }
+          if (this.blinkTimer < 0.14) {
+            const phase = Math.sin((this.blinkTimer / 0.14) * Math.PI);
+            this.blinkVal = 1 - phase * 0.92;
+          } else {
+            this.blinkVal = 1;
+          }
+        }
+
+        render() {
+          const ctx = this.ctx;
+          const w = this.width;
+          const h = this.height;
+          if (!w || !h) return;
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.save();
+
+          const yaw = this.yaw;
+          const pitch = this.pitch;
+          const t = this.time;
+          const breathe = Math.sin(t * 2.2) * 3.2;
+
+          // Base transform for 'full' vs 'peek' mode
+          if (this.mode === 'peek') {
+            const s = (Math.min(w, h) / 210) * this.scaleMultiplier;
+            ctx.translate(w * 0.5, h * 1.05 + breathe * 0.6);
+            ctx.scale(s, s);
+          } else {
+            const s = (Math.min(w, h) / 460) * this.scaleMultiplier;
+            ctx.translate(w * 0.5, h * 0.53 + breathe);
+            ctx.scale(s, s);
+          }
+
+          // 1. SOFT OBSIDIAN FLOOR CONTACT SHADOW (Full mode only)
+          if (this.mode === 'full') {
+            ctx.save();
+            const shadowGrad = ctx.createRadialGradient(yaw * 8, 178, 12, yaw * 8, 178, 112);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+            shadowGrad.addColorStop(0.6, 'rgba(7, 15, 22, 0.35)');
+            shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = shadowGrad;
+            ctx.beginPath();
+            ctx.ellipse(yaw * 8, 178, 108, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. ORANGE WEBBED FEET (#F2971B)
+            this.drawWebbedFoot(ctx, -34 + yaw * 4, 152, 1);
+            this.drawWebbedFoot(ctx, 34 + yaw * 4, 152, -1);
+
+            // 3. TAIL TUFT (shifts opposite to yaw for 3D parallax)
+            ctx.save();
+            ctx.translate(64 - yaw * 24, 96);
+            ctx.rotate(0.28 - yaw * 0.15);
+            const tailGrad = ctx.createLinearGradient(0, -24, 24, 24);
+            tailGrad.addColorStop(0, '#276980');
+            tailGrad.addColorStop(1, '#0D2D3A');
+            ctx.fillStyle = tailGrad;
+            ctx.beginPath();
+            ctx.moveTo(-10, -18);
+            ctx.quadraticCurveTo(26, -24, 34, -4);
+            ctx.quadraticCurveTo(24, 10, 28, 18);
+            ctx.quadraticCurveTo(4, 24, -14, 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 4. PLUMP PEAR-SHAPED PETROL-BLUE BODY (#19495B base)
+          const bodyX = yaw * 7;
+          const bodyY = 66 + pitch * 3;
+          ctx.save();
+          ctx.translate(bodyX, bodyY);
+
+          const bodyGrad = ctx.createRadialGradient(-28 + yaw * 14, -22, 14, 0, 6, 110);
+          bodyGrad.addColorStop(0, '#276980');   // Soft rim highlight
+          bodyGrad.addColorStop(0.48, '#19495B'); // Deep rich petrol base
+          bodyGrad.addColorStop(1, '#0D2D3A');    // Deep shadow
+          ctx.fillStyle = bodyGrad;
+
+          ctx.beginPath();
+          ctx.moveTo(0, -84);
+          ctx.bezierCurveTo(64, -84, 88, -10, 82, 42);
+          ctx.bezierCurveTo(76, 86, 40, 96, 0, 96);
+          ctx.bezierCurveTo(-40, 96, -76, 86, -82, 42);
+          ctx.bezierCurveTo(-88, -10, -64, -84, 0, -84);
+          ctx.closePath();
+          ctx.fill();
+
+          // Soft chest feather contour details
+          ctx.strokeStyle = 'rgba(39, 105, 128, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+            ctx.arc(i * 20 + yaw * 10, 14 + Math.abs(i) * 8, 9, 0.25 * Math.PI, 0.75 * Math.PI);
+            ctx.stroke();
+          }
+
+          // Specular Petrol-Cyan Rim Light (left) & Warm Amber Rim Light (right)
+          ctx.strokeStyle = 'rgba(56, 155, 184, 0.42)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 12, 81, Math.PI * 0.78, Math.PI * 1.24);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(245, 155, 26, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 12, 81, -Math.PI * 0.22, Math.PI * 0.24);
+          ctx.stroke();
+          ctx.restore();
+
+          // 5. NECK & ICONIC CRISP WHITE MALLARD COLLAR BAND (#EEF3F5)
+          const neckX = yaw * 11;
+          const neckY = -20 + pitch * 4;
+          ctx.save();
+          ctx.translate(neckX, neckY);
+          ctx.fillStyle = '#154050';
+          ctx.beginPath();
+          ctx.roundRect(-34, -22, 68, 36, 14);
+          ctx.fill();
+
+          // Cylindrical 3D-shaded white collar
+          const collarGrad = ctx.createLinearGradient(-38, 0, 38, 0);
+          collarGrad.addColorStop(0, '#B9C7CE');
+          collarGrad.addColorStop(0.35, '#EEF3F5');
+          collarGrad.addColorStop(0.65, '#FFFFFF');
+          collarGrad.addColorStop(1, '#AAB8C0');
+          ctx.strokeStyle = collarGrad;
+          ctx.lineWidth = 11.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-34, 4);
+          ctx.quadraticCurveTo(yaw * 8, 14 + pitch * 3, 34, 4);
+          ctx.stroke();
+          ctx.restore();
+
+          // 6. LEFT WING (Gives Thumbs-Up in 'glasses' pose, resting otherwise)
+          this.drawLeftWing(ctx, bodyX, bodyY, yaw, t);
+
+          // 7. RIGHT WING (Waves, touches glasses, or holds brass magnifier)
+          if (this.pose !== 'glasses' && this.pose !== 'magnifier') {
+            this.drawRightWing(ctx, bodyX, bodyY, yaw, pitch, t);
+          }
+
+          // 8. ROUNDED EXPRESSIVE HEAD (True 3D Yaw/Pitch Projection)
+          const headX = yaw * 16;
+          const headY = -78 + pitch * 11;
+          const headRot = yaw * 0.14;
+
+          ctx.save();
+          ctx.translate(headX, headY);
+          ctx.rotate(headRot);
+
+          // Head crest: 3 cute tufted teal feathers at the crown
+          ctx.save();
+          ctx.translate(-yaw * 8, -60);
+          ctx.fillStyle = '#1E5A70';
+          ctx.beginPath();
+          ctx.moveTo(-12, 4);
+          ctx.quadraticCurveTo(-22, -24, -2, -16);
+          ctx.quadraticCurveTo(6, -34, 14, -12);
+          ctx.quadraticCurveTo(26, -22, 16, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Main head sphere with Pixar-style matte 3D shading
+          const headGrad = ctx.createRadialGradient(-20 + yaw * 12, -22 + pitch * 8, 10, 0, 0, 78);
+          headGrad.addColorStop(0, '#2B738C');
+          headGrad.addColorStop(0.55, '#19495B');
+          headGrad.addColorStop(1, '#0D2D3A');
+          ctx.fillStyle = headGrad;
+
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 68, 62, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle side cheek fluff
+          ctx.fillStyle = '#19495B';
+          ctx.beginPath();
+          ctx.ellipse(-58 - yaw * 4, 12, 12, 16, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(58 - yaw * 4, 12, 12, 16, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 3D Face Plane Projection offset (eyes, glasses, beak move across sphere)
+          const fx = yaw * 24;
+          const fy = pitch * 14;
+          const leftScale = 1 - Math.max(0, -yaw) * 0.24;
+          const rightScale = 1 - Math.max(0, yaw) * 0.24;
+
+          // 9. EXPRESSIVE DARK-TEAL EYEBROWS ABOVE GLASSES
+          this.drawEyebrow(ctx, fx - 23 * leftScale, fy - 33 - this.browRaise * 5, -0.12 - this.browRaise * 0.14, leftScale);
+          this.drawEyebrow(ctx, fx + 23 * rightScale, fy - 33 - this.browRaise * 7, 0.12 + this.browRaise * 0.18, rightScale);
+
+          // 10. EXPRESSIVE HAZEL EYES BEHIND GLASSES
+          this.drawEye(ctx, fx - 22 * leftScale, fy - 7, leftScale);
+          this.drawEye(ctx, fx + 22 * rightScale, fy - 7, rightScale);
+
+          // 11. SIGNATURE CHUNKY WHITE WAYFARER GLASSES (#F4F7F9)
+          this.drawChunkyWhiteGlasses(ctx, fx, fy, yaw, leftScale, rightScale);
+
+          // 12. SCULPTURAL AMBER-ORANGE DUCK BILL (3D-Projected Forward!)
+          this.draw3DBill(ctx, fx, fy, yaw, pitch);
+
+          ctx.restore(); // end head
+
+          // Draw foreground right wing when interacting with glasses or holding magnifier
+          if (this.pose === 'glasses' || this.pose === 'magnifier') {
+            this.drawRightWing(ctx, bodyX, bodyY, yaw, pitch, t);
+          }
+
+          ctx.restore();
+        }
+
+        drawWebbedFoot(ctx, x, y, flip) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(flip, 1);
+
+          // Leg
+          const legGrad = ctx.createLinearGradient(0, -24, 0, 12);
+          legGrad.addColorStop(0, '#D9760B');
+          legGrad.addColorStop(1, '#F2971B');
+          ctx.fillStyle = legGrad;
+          ctx.beginPath();
+          ctx.roundRect(-8, -22, 16, 30, 7);
+          ctx.fill();
+
+          // 3 Webbed Toes
+          ctx.fillStyle = '#F2971B';
+          ctx.beginPath();
+          ctx.moveTo(-9, 4);
+          ctx.quadraticCurveTo(-34, 14, -30, 23);
+          ctx.quadraticCurveTo(-16, 20, -6, 26);
+          ctx.quadraticCurveTo(6, 21, 18, 25);
+          ctx.quadraticCurveTo(30, 18, 22, 8);
+          ctx.quadraticCurveTo(14, 3, 7, 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Highlight
+          ctx.strokeStyle = 'rgba(255, 192, 77, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-18, 17);
+          ctx.quadraticCurveTo(-4, 15, 12, 18);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawEyebrow(ctx, x, y, tilt, sx) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(sx, 1);
+          ctx.rotate(tilt);
+          ctx.strokeStyle = '#0B242E';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-13, 2);
+          ctx.quadraticCurveTo(0, -4, 13, 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawEye(ctx, x, y, sx) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(sx, this.blinkVal);
+
+          // White sclera
+          ctx.fillStyle = '#F8FAFC';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 13.5, 15.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Warm dark brown/hazel iris (#3E2718) with eye-lead offset
+          const gx = this.eyeX * 4.5;
+          const gy = this.eyeY * 3.8;
+          ctx.fillStyle = '#3E2718';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 8.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark pupil
+          ctx.fillStyle = '#0B0F14';
+          ctx.beginPath();
+          ctx.arc(gx * 1.08, gy * 1.08, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dual bright specular catchlights
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(gx - 2.8, gy - 3.2, 2.5, 0, Math.PI * 2);
+          ctx.arc(gx + 3.0, gy + 2.4, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        drawChunkyWhiteGlasses(ctx, fx, fy, yaw, leftScale, rightScale) {
+          ctx.save();
+          ctx.translate(fx, fy - 7);
+
+          const lw = 44 * leftScale;
+          const rw = 44 * rightScale;
+          const lx = -24 * leftScale - lw * 0.5;
+          const rx = 24 * rightScale - rw * 0.5;
+          const h = 34;
+
+          // Perspective-foreshortened side temples
+          ctx.strokeStyle = '#DCE4E8';
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          if (yaw > -0.6) {
+            ctx.beginPath();
+            ctx.moveTo(lx + 2, -6);
+            ctx.lineTo(-64 - yaw * 6, -10);
+            ctx.stroke();
+          }
+          if (yaw < 0.6) {
+            ctx.beginPath();
+            ctx.moveTo(rx + rw - 2, -6);
+            ctx.lineTo(64 - yaw * 6, -10);
+            ctx.stroke();
+          }
+
+          // Subtle translucent glass lens sheen shifting with yaw
+          ctx.fillStyle = 'rgba(56, 155, 184, 0.11)';
+          ctx.beginPath();
+          ctx.roundRect(lx, -h / 2, lw, h, 9);
+          ctx.roundRect(rx, -h / 2, rw, h, 9);
+          ctx.fill();
+
+          // 3D beveled shadow edge on frames
+          ctx.strokeStyle = '#C5D1D8';
+          ctx.lineWidth = 7.2;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.roundRect(lx - yaw * 1.5, -h / 2 + 1.5, lw, h, 9);
+          ctx.roundRect(rx - yaw * 1.5, -h / 2 + 1.5, rw, h, 9);
+          ctx.stroke();
+
+          // Main matte bright-white frames (#F4F7F9)
+          ctx.strokeStyle = '#F4F7F9';
+          ctx.lineWidth = 6.2;
+          ctx.beginPath();
+          ctx.roundRect(lx, -h / 2, lw, h, 9);
+          ctx.roundRect(rx, -h / 2, rw, h, 9);
+          ctx.stroke();
+
+          // Bridge
+          ctx.beginPath();
+          ctx.moveTo(lx + lw, -3);
+          ctx.quadraticCurveTo(0, -6, rx, -3);
+          ctx.stroke();
+
+          // Shifting specular diagonal sheen on lenses
+          const sheenShift = yaw * 6;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(lx + 9 + sheenShift * 0.4, -10);
+          ctx.lineTo(lx + 18 + sheenShift * 0.4, -2);
+          ctx.moveTo(rx + 9 + sheenShift * 0.4, -10);
+          ctx.lineTo(rx + 18 + sheenShift * 0.4, -2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        draw3DBill(ctx, fx, fy, yaw, pitch) {
+          ctx.save();
+          // Bill projects outward in 3D space along head yaw/pitch normal
+          const bx = fx + yaw * 14;
+          const by = fy + 22 + pitch * 8;
+          ctx.translate(bx, by);
+
+          // Open happy mouth + coral tongue when waving / reacting
+          if (this.mouthOpen > 0.08) {
+            const openH = 14 * this.mouthOpen;
+            ctx.fillStyle = '#7C2D12';
+            ctx.beginPath();
+            ctx.ellipse(0, 6 + openH * 0.3, 22, openH * 0.72, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Warm coral tongue
+            ctx.fillStyle = '#F47265';
+            ctx.beginPath();
+            ctx.ellipse(0, 8 + openH * 0.5, 13, openH * 0.38, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lower amber bill rim
+            ctx.strokeStyle = '#D9760B';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(0, 6 + openH * 0.2, 22, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+          }
+
+          // Upper sculptural amber-orange bill (#F59B1A top, #D9760B contour, #FFC04D highlight)
+          const tipX = yaw * 15;
+          const tipY = 6 + pitch * 7;
+
+          const billGrad = ctx.createLinearGradient(0, -10, 0, 18);
+          billGrad.addColorStop(0, '#FFC04D');
+          billGrad.addColorStop(0.45, '#F59B1A');
+          billGrad.addColorStop(1, '#D9760B');
+          ctx.fillStyle = billGrad;
+
+          ctx.beginPath();
+          ctx.moveTo(-29, 0);
+          ctx.quadraticCurveTo(tipX * 0.4, -14 + pitch * 2, 29, 0);
+          ctx.quadraticCurveTo(32 + tipX * 0.4, 12 + tipY * 0.3, tipX, 15 + tipY * 0.5);
+          ctx.quadraticCurveTo(-32 + tipX * 0.4, 12 + tipY * 0.3, -29, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Soft nostrils
+          ctx.fillStyle = 'rgba(130, 58, 4, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(tipX * 0.35 - 7, -1 + pitch * 2, 2.2, 1.3, -0.2, 0, Math.PI * 2);
+          ctx.ellipse(tipX * 0.35 + 7, -1 + pitch * 2, 2.2, 1.3, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Smile contour line
+          ctx.strokeStyle = 'rgba(130, 58, 4, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-25, 2);
+          ctx.quadraticCurveTo(tipX * 0.6, 11 + tipY * 0.35, 25, 2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        drawLeftWing(ctx, bx, by, yaw, t) {
+          ctx.save();
+          ctx.translate(bx + 68, by - 4);
+          const sway = Math.sin(t * 2.2 + 0.8) * 0.05;
+
+          if (this.pose === 'glasses') {
+            // Confident Thumbs-Up gesture!
+            ctx.translate(-14, 10);
+            ctx.rotate(-0.18 + sway);
+            ctx.fillStyle = '#19495B';
+            ctx.beginPath();
+            ctx.roundRect(-16, -12, 34, 28, 12);
+            ctx.fill();
+            // Raised feather thumb
+            ctx.fillStyle = '#276980';
+            ctx.beginPath();
+            ctx.roundRect(-6, -34, 13, 26, 6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56, 155, 184, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          } else {
+            // Natural resting feathered wing
+            ctx.rotate(-0.16 + sway - yaw * 0.06);
+            const wg = ctx.createLinearGradient(0, -30, 20, 50);
+            wg.addColorStop(0, '#225F75');
+            wg.addColorStop(1, '#0D2D3A');
+            ctx.fillStyle = wg;
+            ctx.beginPath();
+            ctx.ellipse(8, 18, 22, 50, 0.22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        drawRightWing(ctx, bx, by, yaw, pitch, t) {
+          ctx.save();
+          ctx.translate(bx - 68, by - 6);
+
+          if (this.pose === 'wave') {
+            // Energetic high wave with spread primary feather fingers
+            const waveOsc = Math.sin(t * 8.5) * 0.22;
+            ctx.translate(-6, -24);
+            ctx.rotate(-0.65 + waveOsc);
+            this.drawFeatheredHandWing(ctx, true);
+          } else if (this.pose === 'glasses') {
+            // Raised touching the corner of the white glasses frame
+            ctx.translate(10 + yaw * 14, -76 + pitch * 10);
+            ctx.rotate(-0.28);
+            this.drawFeatheredHandWing(ctx, false);
+          } else if (this.pose === 'magnifier') {
+            // Holding sleek brass/amber magnifying glass inspecting toward cursor
+            ctx.translate(8 + yaw * 16, -26 + pitch * 10);
+            ctx.rotate(-0.32 + yaw * 0.18);
+            this.drawFeatheredHandWing(ctx, false);
+
+            // Brass / Amber Magnifying Glass
+            ctx.save();
+            ctx.translate(-12, -52);
+            // Wooden/brass handle
+            ctx.strokeStyle = '#92400E';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 22);
+            ctx.lineTo(0, 44);
+            ctx.stroke();
+
+            // Lens glass
+            ctx.fillStyle = 'rgba(56, 155, 184, 0.22)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 23, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Brass/amber rim
+            ctx.strokeStyle = '#F59B1A';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Specular glint
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, -Math.PI * 0.8, -Math.PI * 0.45);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            // Idle / Tracking gentle wing sway
+            const sway = Math.sin(t * 2.2) * 0.05;
+            ctx.rotate(0.16 + sway - yaw * 0.06);
+            const wg = ctx.createLinearGradient(0, -30, -20, 50);
+            wg.addColorStop(0, '#276980');
+            wg.addColorStop(1, '#0D2D3A');
+            ctx.fillStyle = wg;
+            ctx.beginPath();
+            ctx.ellipse(-8, 18, 22, 50, -0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56, 155, 184, 0.4)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        drawFeatheredHandWing(ctx, spreadFingers) {
+          const wg = ctx.createLinearGradient(0, -50, 0, 30);
+          wg.addColorStop(0, '#276980');
+          wg.addColorStop(1, '#123A49');
+          ctx.fillStyle = wg;
+
+          // Wing arm
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 18, 36, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Distinct primary feather fingers
+          const angles = spreadFingers ? [-0.55, -0.2, 0.15, 0.48] : [-0.25, 0, 0.25];
+          angles.forEach((a) => {
+            ctx.save();
+            ctx.translate(0, -26);
+            ctx.rotate(a);
+            ctx.beginPath();
+            ctx.ellipse(0, -14, 6.5, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. INSTANTIATE HERO DUCK + 2 LIVE MINI DUCKS
+       * ------------------------------------------------------------------- */
+      const heroCanvas = document.getElementById('hero-duck-canvas');
+      const heroDuck = new DuckMascotRenderer(heroCanvas, { mode: 'full', scaleMultiplier: 1.04 });
+
+      const miniProjectsDuck = new DuckMascotRenderer(
+        document.getElementById('mini-duck-projects'),
+        { mode: 'peek', scaleMultiplier: 0.92 }
+      );
+
+      const miniNewsletterDuck = new DuckMascotRenderer(
+        document.getElementById('mini-duck-newsletter'),
+        { mode: 'peek', scaleMultiplier: 0.9 }
+      );
+
+      /* -------------------------------------------------------------------
+       * 4. GLOBAL CURSOR / TOUCH TRACKING + SPLIT TYPOGRAPHY + DATA BEACON
+       * ------------------------------------------------------------------- */
+      const wordLeft = document.getElementById('word-left');
+      const wordRight = document.getElementById('word-right');
+      const dataBeacon = document.getElementById('data-beacon');
+      const beaconCoords = document.getElementById('beacon-coords');
+      const btnToggleBeacon = document.getElementById('btn-toggle-beacon');
+      const beaconDot = document.getElementById('beacon-dot');
+      const beaconState = document.getElementById('beacon-state');
+
+      const pointer = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.45,
+        normX: 0, // -1..1
+        beaconOn: false,
+        isChoosing: false,
+        hoveredProjectDir: null
+      };
+
+      function handlePointerMove(clientX, clientY) {
+        pointer.x = clientX;
+        pointer.y = clientY;
+        pointer.normX = Math.max(-1, Math.min(1, (clientX / window.innerWidth) * 2 - 1));
+
+        // Update Data-Beacon cursor position & micro-coordinates
+        if (pointer.beaconOn) {
+          const angle = Math.round(Math.atan2(clientY - window.innerHeight * 0.45, clientX - window.innerWidth * 0.5) * (180 / Math.PI));
+          dataBeacon.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
+          beaconCoords.textContent = `x:${Math.round(clientX)} y:${Math.round(clientY)} · ${angle}°`;
+        }
+
+        // Update Hero Duck (unless currently running "Deixar o Pato escolher" sequence)
+        if (!pointer.isChoosing) {
+          heroDuck.setTargetFromScreen(clientX, clientY);
+        }
+
+        // Update Mini Ducks
+        if (pointer.hoveredProjectDir === null) {
+          miniProjectsDuck.setTargetFromScreen(clientX, clientY);
+        }
+        miniNewsletterDuck.setTargetFromScreen(clientX, clientY);
+
+        // Dynamic Weight-Swap on Split Typography ("either." style)
+        const leftFocus = Math.max(0, -pointer.normX);
+        const rightFocus = Math.max(0, pointer.normX);
+
+        wordLeft.style.fontWeight = String(Math.round(420 + leftFocus * 320));
+        wordLeft.style.opacity = (0.58 + leftFocus * 0.42).toFixed(2);
+        wordLeft.style.transform = `translate3d(${(-leftFocus * 6).toFixed(1)}px, 0, 0)`;
+        wordLeft.style.textShadow = leftFocus > 0.15 ? `0 0 ${Math.round(leftFocus * 32)}px rgba(56, 155, 184, 0.45)` : 'none';
+
+        wordRight.style.fontWeight = String(Math.round(420 + rightFocus * 320));
+        wordRight.style.opacity = (0.58 + rightFocus * 0.42).toFixed(2);
+        wordRight.style.transform = `translate3d(${(rightFocus * 6).toFixed(1)}px, 0, 0)`;
+        wordRight.style.textShadow = rightFocus > 0.15 ? `0 0 ${Math.round(rightFocus * 32)}px rgba(245, 155, 26, 0.45)` : 'none';
+      }
+
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY), { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) {
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      // Toggle Data-Beacon Cursor
+      btnToggleBeacon.addEventListener('click', () => {
+        pointer.beaconOn = !pointer.beaconOn;
+        document.body.classList.toggle('data-cursor-active', pointer.beaconOn);
+        dataBeacon.style.opacity = pointer.beaconOn ? '1' : '0';
+        beaconState.textContent = pointer.beaconOn ? 'ON' : 'OFF';
+        beaconDot.classList.toggle('bg-amberduck', pointer.beaconOn);
+        beaconDot.classList.toggle('bg-muted', !pointer.beaconOn);
+        if (pointer.beaconOn) {
+          handlePointerMove(pointer.x, pointer.y);
+          showToast('Cursor Dados ativado — o pato segue o beacon!');
+        }
+      });
+
+      /* -------------------------------------------------------------------
+       * 5. POSE PILLS & "DEIXAR O PATO ESCOLHER ✦"
+       * ------------------------------------------------------------------- */
+      const posePills = Array.from(document.querySelectorAll('.pose-pill'));
+      const btnDuckChoose = document.getElementById('btn-duck-choose');
+      const duckPickCard = document.getElementById('duck-pick-card');
+      const pickBadge = document.getElementById('pick-badge');
+      const pickTitle = document.getElementById('pick-title');
+      const pickDesc = document.getElementById('pick-desc');
+      const pickMeta = document.getElementById('pick-meta');
+      const pickActionBtn = document.getElementById('pick-action-btn');
+
+      let currentPick = RECOMMENDATIONS[0];
+
+      function activatePosePill(pose) {
+        posePills.forEach((pill) => {
+          const active = pill.dataset.pose === pose;
+          pill.classList.toggle('bg-petrol/40', active);
+          pill.classList.toggle('border-petrol-bright/50', active);
+          pill.classList.toggle('text-ink', active);
+          pill.classList.toggle('bg-white/[0.03]', !active);
+          pill.classList.toggle('border-transparent', !active);
+          pill.classList.toggle('text-muted', !active);
+        });
+        heroDuck.setPose(pose);
+      }
+
+      posePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          hidePickCard();
+          activatePosePill(pill.dataset.pose);
+        });
+      });
+
+      function hidePickCard() {
+        duckPickCard.style.opacity = '0';
+        duckPickCard.style.transform = 'translate(-50%, 16px)';
+        duckPickCard.style.pointerEvents = 'none';
+      }
+
+      document.getElementById('close-pick-card').addEventListener('click', hidePickCard);
+
+      btnDuckChoose.addEventListener('click', () => {
+        if (pointer.isChoosing) return;
+        pointer.isChoosing = true;
+        hidePickCard();
+        heroDuck.setPose('track');
+
+        // 1.6s playful head-darting sequence: left -> right -> left -> right -> glasses -> smile!
+        const steps = [
+          { t: 0, yaw: -0.9, pitch: -0.1 },
+          { t: 260, yaw: 0.9, pitch: -0.05 },
+          { t: 520, yaw: -0.85, pitch: 0.1 },
+          { t: 780, yaw: 0.85, pitch: -0.1 },
+          { t: 1080, yaw: 0, pitch: -0.05, pose: 'glasses' },
+          { t: 1450, yaw: 0, pitch: 0.05, pose: 'wave' }
+        ];
+
+        steps.forEach((s) => {
+          setTimeout(() => {
+            heroDuck.targetYaw = s.yaw;
+            heroDuck.targetPitch = s.pitch;
+            if (s.pose) activatePosePill(s.pose);
+          }, s.t);
+        });
+
+        setTimeout(() => {
+          pointer.isChoosing = false;
+          currentPick = RECOMMENDATIONS[Math.floor(Math.random() * RECOMMENDATIONS.length)];
+          pickBadge.textContent = currentPick.badge + ' · O PATO ESCOLHEU ✦';
+          pickTitle.textContent = currentPick.title;
+          pickDesc.textContent = currentPick.desc;
+          pickMeta.textContent = currentPick.meta;
+
+          duckPickCard.style.opacity = '1';
+          duckPickCard.style.transform = 'translate(-50%, 0px)';
+          duckPickCard.style.pointerEvents = 'auto';
+        }, 1600);
+      });
+
+      pickActionBtn.addEventListener('click', () => {
+        hidePickCard();
+        if (currentPick.type === 'article') {
+          const art = ARTICLES.find((a) => a.id === currentPick.articleId);
+          if (art) openArticle(art);
+        } else if (currentPick.target) {
+          document.querySelector(currentPick.target)?.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+
+      /* -------------------------------------------------------------------
+       * 6. MINI DUCK #1 (PROJECTS) & MINI DUCK #2 (NEWSLETTER) REACTIONS
+       * ------------------------------------------------------------------- */
+      const projectCards = document.querySelectorAll('.project-watch-card');
+      const miniProjectsLabel = document.getElementById('mini-duck-projects-label');
+
+      projectCards.forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+          const dir = parseFloat(card.dataset.watchDir || '0');
+          pointer.hoveredProjectDir = dir;
+          miniProjectsDuck.targetYaw = dir;
+          miniProjectsDuck.targetPitch = 0.45;
+          miniProjectsDuck.setPose('magnifier');
+          miniProjectsLabel.textContent = `ANALISANDO: ${card.dataset.projectName.toUpperCase()}`;
+        });
+        card.addEventListener('mouseleave', () => {
+          pointer.hoveredProjectDir = null;
+          miniProjectsDuck.setPose('track');
+          miniProjectsLabel.textContent = 'OBSERVANDO';
+        });
+      });
+
+      const newsletterEmail = document.getElementById('newsletter-email');
+      const newsletterForm = document.getElementById('newsletter-form');
+
+      newsletterEmail.addEventListener('focus', () => {
+        miniNewsletterDuck.setPose('glasses');
+        miniNewsletterDuck.targetYaw = -0.35;
+        miniNewsletterDuck.targetPitch = 0.35;
+      });
+      newsletterEmail.addEventListener('blur', () => {
+        miniNewsletterDuck.setPose('track');
+      });
+
+      newsletterForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!newsletterEmail.value.trim()) return;
+        miniNewsletterDuck.setPose('wave');
+        showToast(`Inscrição confirmada para ${newsletterEmail.value.trim()}!`);
+        newsletterEmail.value = '';
+        setTimeout(() => miniNewsletterDuck.setPose('track'), 2600);
+      });
+
+      /* -------------------------------------------------------------------
+       * 7. LAB GOOGLE FLOW (Collapsible Drawer + Local MP4/WebM Scrubbing)
+       * ------------------------------------------------------------------- */
+      const flowDrawer = document.getElementById('flow-drawer');
+      const openFlowDrawer = document.getElementById('open-flow-drawer');
+      const closeFlowDrawer = document.getElementById('close-flow-drawer');
+      const modeMascotBtn = document.getElementById('mode-mascot-btn');
+      const modeFlowBtn = document.getElementById('mode-flow-btn');
+      const flowVideoInput = document.getElementById('flow-video-input');
+      const flowExtractWrap = document.getElementById('flow-extract-wrap');
+      const flowExtractMsg = document.getElementById('flow-extract-msg');
+      const flowExtractPct = document.getElementById('flow-extract-pct');
+      const flowExtractBar = document.getElementById('flow-extract-bar');
+      const scrubCursorBtn = document.getElementById('scrub-cursor-btn');
+      const scrubScrollBtn = document.getElementById('scrub-scroll-btn');
+      const maskSlider = document.getElementById('mask-slider');
+      const maskVal = document.getElementById('mask-val');
+      const blendSlider = document.getElementById('blend-slider');
+      const blendVal = document.getElementById('blend-val');
+
+      const flowState = {
+        mode: 'mascot', // 'mascot' | 'flow'
+        scrubBy: 'cursor', // 'cursor' | 'scroll'
+        frames: [],
+        maskStrength: 0.7,
+        contrast: 1.05
+      };
+
+      openFlowDrawer.addEventListener('click', () => flowDrawer.classList.toggle('hidden'));
+      closeFlowDrawer.addEventListener('click', () => flowDrawer.classList.add('hidden'));
+
+      function setHeroMode(mode) {
+        if (mode === 'flow' && flowState.frames.length === 0) {
+          showToast('Carregue um MP4/WebM do Flow primeiro.');
+          return;
+        }
+        flowState.mode = mode;
+        modeMascotBtn.classList.toggle('bg-petrol/50', mode === 'mascot');
+        modeMascotBtn.classList.toggle('text-ink', mode === 'mascot');
+        modeMascotBtn.classList.toggle('text-muted', mode !== 'mascot');
+
+        modeFlowBtn.classList.toggle('bg-petrol/50', mode === 'flow');
+        modeFlowBtn.classList.toggle('text-ink', mode === 'flow');
+        modeFlowBtn.classList.toggle('text-muted', mode !== 'flow');
+      }
+
+      modeMascotBtn.addEventListener('click', () => setHeroMode('mascot'));
+      modeFlowBtn.addEventListener('click', () => setHeroMode('flow'));
+
+      scrubCursorBtn.addEventListener('click', () => {
+        flowState.scrubBy = 'cursor';
+        scrubCursorBtn.className = 'rounded-md border border-petrol-bright/50 bg-petrol/30 px-2 py-0.5 text-ink';
+        scrubScrollBtn.className = 'rounded-md border border-white/10 bg-obsidian px-2 py-0.5 text-muted';
+      });
+      scrubScrollBtn.addEventListener('click', () => {
+        flowState.scrubBy = 'scroll';
+        scrubScrollBtn.className = 'rounded-md border border-petrol-bright/50 bg-petrol/30 px-2 py-0.5 text-ink';
+        scrubCursorBtn.className = 'rounded-md border border-white/10 bg-obsidian px-2 py-0.5 text-muted';
+      });
+
+      maskSlider.addEventListener('input', (e) => {
+        flowState.maskStrength = Number(e.target.value) / 100;
+        maskVal.textContent = `${e.target.value}%`;
+      });
+      blendSlider.addEventListener('input', (e) => {
+        flowState.contrast = Number(e.target.value) / 100;
+        blendVal.textContent = `${e.target.value}%`;
+      });
+
+      flowVideoInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        flowExtractWrap.classList.remove('hidden');
+        flowExtractMsg.textContent = 'Lendo vídeo...';
+        flowExtractPct.textContent = '0%';
+        flowExtractBar.style.width = '0%';
+
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.src = url;
+        video.muted = true;
+        video.playsInline = true;
+
+        try {
+          await new Promise((res, rej) => {
+            video.onloadedmetadata = res;
+            video.onerror = rej;
+          });
+
+          const count = 48;
+          const duration = video.duration || 3;
+          const maxW = 720;
+          const ratio = Math.min(1, maxW / (video.videoWidth || 720));
+          const fw = Math.max(1, Math.round(video.videoWidth * ratio));
+          const fh = Math.max(1, Math.round(video.videoHeight * ratio));
+          const extracted = [];
+
+          flowExtractMsg.textContent = `Extraindo ${count} frames...`;
+          for (let i = 0; i < count; i++) {
+            video.currentTime = (i / (count - 1)) * Math.max(0.05, duration - 0.04);
+            await new Promise((res) => { video.onseeked = res; });
+            const off = document.createElement('canvas');
+            off.width = fw;
+            off.height = fh;
+            off.getContext('2d').drawImage(video, 0, 0, fw, fh);
+            extracted.push(off);
+
+            const pct = Math.round(((i + 1) / count) * 100);
+            flowExtractPct.textContent = `${pct}%`;
+            flowExtractBar.style.width = `${pct}%`;
+          }
+
+          flowState.frames = extracted;
+          flowExtractMsg.textContent = `${count} frames prontos!`;
+          setHeroMode('flow');
+          showToast('Vídeo Flow ativo no Hero! Mova o cursor ou role.');
+        } catch (err) {
+          flowExtractMsg.textContent = 'Erro ao ler o vídeo.';
+          showToast('Não foi possível extrair os frames deste MP4.');
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      });
+
+      function renderFlowFrameOnHero() {
+        const ctx = heroDuck.ctx;
+        const w = heroDuck.width;
+        const h = heroDuck.height;
+        const frames = flowState.frames;
+        if (!frames.length || !w || !h) return;
+
+        let progress = 0.5;
+        if (flowState.scrubBy === 'cursor') {
+          progress = (pointer.normX + 1) * 0.5;
+        } else {
+          progress = Math.max(0, Math.min(1, window.scrollY / Math.max(1, window.innerHeight * 0.9)));
+        }
+
+        const idx = Math.max(0, Math.min(frames.length - 1, Math.floor(progress * (frames.length - 1))));
+        const frame = frames[idx];
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.filter = `contrast(${flowState.contrast})`;
+
+        const scale = Math.min(w / frame.width, h / frame.height);
+        const dw = frame.width * scale;
+        const dh = frame.height * scale;
+        ctx.drawImage(frame, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.filter = 'none';
+
+        // Radial Obsidian Mask
+        if (flowState.maskStrength > 0) {
+          const rad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.max(w, h) * 0.54);
+          rad.addColorStop(0, 'rgba(7, 9, 13, 0)');
+          rad.addColorStop(1, `rgba(7, 9, 13, ${flowState.maskStrength})`);
+          ctx.fillStyle = rad;
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.restore();
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. BLUEPRINT SPOTLIGHT, ARTICLES FILTERING & READER MODAL
+       * ------------------------------------------------------------------- */
+      function bindSpotlight(el) {
+        el.addEventListener('mousemove', (e) => {
+          const rect = el.getBoundingClientRect();
+          el.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          el.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      }
+      document.querySelectorAll('.blueprint-card').forEach(bindSpotlight);
+
+      const articlesGrid = document.getElementById('articles-grid');
+      const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
+      const articleModal = document.getElementById('article-modal');
+      const articleModalMeta = document.getElementById('article-modal-meta');
+      const articleModalTitle = document.getElementById('article-modal-title');
+      const articleModalExcerpt = document.getElementById('article-modal-excerpt');
+      const articleModalBody = document.getElementById('article-modal-body');
+
+      function openArticle(article) {
+        articleModalMeta.textContent = `${article.category.toUpperCase()} · ${article.date} · ${article.readTime} DE LEITURA`;
+        articleModalTitle.textContent = article.title;
+        articleModalExcerpt.textContent = article.excerpt;
+        articleModalBody.innerHTML = article.body.map((p) => `<p>${p}</p>`).join('');
+        articleModal.classList.remove('hidden');
+        articleModal.classList.add('flex');
+      }
+
+      function closeArticle() {
+        articleModal.classList.add('hidden');
+        articleModal.classList.remove('flex');
+      }
+
+      document.getElementById('close-article-modal').addEventListener('click', closeArticle);
+      document.getElementById('close-article-btn').addEventListener('click', closeArticle);
+      articleModal.addEventListener('click', (e) => {
+        if (e.target === articleModal) closeArticle();
+      });
+
+      function renderArticles(filter) {
+        const list = filter === 'Todos' ? ARTICLES : ARTICLES.filter((a) => a.category === filter);
+        articlesGrid.innerHTML = '';
+
+        list.forEach((article) => {
+          const card = document.createElement('article');
+          card.className = 'blueprint-card group flex cursor-pointer flex-col justify-between rounded-2xl p-6';
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                <span class="rounded-md border border-petrol-bright/25 bg-petrol/20 px-2.5 py-0.5 text-petrol-bright">${article.category}</span>
+                <span class="text-muted">${article.date} · ${article.readTime}</span>
+              </div>
+              <h3 class="mt-4 font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-ink transition-colors group-hover:text-petrol-bright">
+                ${article.title}
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-muted">
+                ${article.excerpt}
+              </p>
+            </div>
+            <div class="mt-6 flex items-center gap-2 font-mono text-xs text-ink/85 transition-colors group-hover:text-amberduck">
+              Ler artigo
+              <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+            </div>
+          `;
+          bindSpotlight(card);
+          card.addEventListener('click', () => openArticle(article));
+          articlesGrid.appendChild(card);
+        });
+      }
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          filterPills.forEach((p) => {
+            p.classList.remove('border-petrol-bright/50', 'bg-petrol/30', 'text-ink');
+            p.classList.add('border-white/10', 'bg-surface/70', 'text-muted');
+          });
+          pill.classList.remove('border-white/10', 'bg-surface/70', 'text-muted');
+          pill.classList.add('border-petrol-bright/50', 'bg-petrol/30', 'text-ink');
+          renderArticles(pill.dataset.filter);
+        });
+      });
+
+      renderArticles('Todos');
+
+      /* -------------------------------------------------------------------
+       * 9. TOAST HELPER & 60FPS ANIMATION LOOP
+       * ------------------------------------------------------------------- */
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        toast.style.transform = 'translate(-50%, 0px)';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translate(-50%, -12px)';
+        }, 3000);
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (flowState.mode === 'flow' && flowState.frames.length > 0) {
+          renderFlowFrameOnHero();
+        } else {
+          heroDuck.update(dt);
+          heroDuck.render();
+        }
+
+        miniProjectsDuck.update(dt);
+        miniProjectsDuck.render();
+
+        miniNewsletterDuck.update(dt);
+        miniNewsletterDuck.render();
+
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        heroDuck.resize();
+        miniProjectsDuck.resize();
+        miniNewsletterDuck.resize();
+      });
+
+      window.addEventListener('load', () => {
+        heroDuck.resize();
+        miniProjectsDuck.resize();
+        miniNewsletterDuck.resize();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
