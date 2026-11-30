@@ -284,18 +284,67 @@ body.obsidian-home {
 	height: 100%;
 	display: block;
 	touch-action: manipulation;
+	mask-image: radial-gradient(ellipse 64% 70% at 50% 48%, #000 54%, transparent 98%);
+	-webkit-mask-image: radial-gradient(ellipse 64% 70% at 50% 48%, #000 54%, transparent 98%);
 }
 
-.obs-canvas-mask {
-	position: absolute;
-	inset: 0;
+/* Contextual Hero Pointer Beacon (Pouterby style) */
+@media (pointer: fine) {
+	.obs-hero.has-custom-beacon {
+		cursor: none;
+	}
+	.obs-hero.has-custom-beacon a,
+	.obs-hero.has-custom-beacon button {
+		cursor: pointer;
+	}
+}
+
+.obs-pointer-beacon {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 45;
 	pointer-events: none;
-	background: radial-gradient(
-		ellipse 68% 72% at 50% 48%,
-		rgba(7, 9, 13, 0) 56%,
-		rgba(7, 9, 13, 0.72) 82%,
-		#07090d 100%
-	);
+	opacity: 0;
+	transition: opacity 0.2s ease;
+	will-change: transform, opacity;
+}
+
+.obs-pointer-beacon.is-visible {
+	opacity: 1;
+}
+
+.obs-beacon-orb {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	margin-left: -17px;
+	margin-top: -17px;
+	border-radius: 999px;
+	border: 1px solid rgba(20, 184, 166, 0.55);
+	background: rgba(13, 17, 23, 0.85);
+	color: #14b8a6;
+	box-shadow: 0 0 20px rgba(20, 184, 166, 0.38);
+	backdrop-filter: blur(8px);
+	transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease;
+}
+
+.obs-pointer-beacon.is-amber .obs-beacon-orb {
+	border-color: rgba(245, 158, 11, 0.6);
+	color: #f59e0b;
+	box-shadow: 0 0 22px rgba(245, 158, 11, 0.4);
+}
+
+.obs-pointer-beacon.is-pulsing .obs-beacon-orb {
+	transform: scale(1.24);
+}
+
+@media (pointer: coarse) {
+	.obs-pointer-beacon {
+		display: none;
+	}
 }
 
 /* HUD SVG & Readout */
@@ -552,17 +601,8 @@ body.obsidian-home {
 	width: 100%;
 	height: 100%;
 	display: block;
-}
-
-.mini-duck-mask {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background: radial-gradient(
-		ellipse 70% 75% at 50% 55%,
-		rgba(7, 9, 13, 0) 50%,
-		#07090d 100%
-	);
+	mask-image: radial-gradient(ellipse 64% 70% at 50% 48%, #000 54%, transparent 98%);
+	-webkit-mask-image: radial-gradient(ellipse 64% 70% at 50% 48%, #000 54%, transparent 98%);
 }
 
 .mini-duck-label {

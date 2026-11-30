@@ -48,8 +48,6 @@ const articlesJson = JSON.stringify(articles);
 						class="obs-duck-canvas"
 						aria-label="Mascote Duck AI acompanhando o cursor em 360 graus"
 					></canvas>
-					<!-- Radial Obsidian Mask -->
-					<div class="obs-canvas-mask" aria-hidden="true"></div>
 
 					<!-- Telemetry HUD Overlay (visible when HUD is ON) -->
 					<svg
@@ -142,6 +140,21 @@ const articlesJson = JSON.stringify(articles);
 			Mova o cursor (ou toque no pato no celular) — o mascote acompanha em 360°
 		</p>
 	</div>
+
+	<!-- Contextual Pointer Beacon (only inside #inicio on fine pointers) -->
+	<div id="hero-pointer-beacon" class="obs-pointer-beacon" aria-hidden="true">
+		<div class="obs-beacon-orb">
+			<!-- Teal Gaussian icon (left side) -->
+			<svg id="beacon-icon-teal" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+				<path d="M3 18c4 0 5-12 9-12s5 12 9 12" />
+			</svg>
+			<!-- Amber { } code icon (right side) -->
+			<svg id="beacon-icon-amber" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+				<path d="M8 5c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v2c0 2 1 3 3 3" />
+				<path d="M16 5c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v2c0 2-1 3-3 3" />
+			</svg>
+		</div>
+	</div>
 </section>
 
 <script define:vars={{ articlesJson }}>
@@ -153,7 +166,7 @@ const articlesJson = JSON.stringify(articles);
 		ANGLE_MAP,
 		angleDegToFrameIndex,
 		normalizeDeg,
-		shortestCircularDelta,
+		stepTowardFrame,
 	} from '../lib/duckCalibration';
 	import {
 		ACTION_COUNT,
@@ -193,6 +206,11 @@ const articlesJson = JSON.stringify(articles);
 		const pickActionLink = document.getElementById('pick-action-link') as HTMLAnchorElement | null;
 		const closePickBtn = document.getElementById('close-pick-card');
 
+		const heroSection = document.getElementById('inicio');
+		const pointerBeacon = document.getElementById('hero-pointer-beacon');
+		const beaconIconTeal = document.getElementById('beacon-icon-teal');
+		const beaconIconAmber = document.getElementById('beacon-icon-amber');
+
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
@@ -211,7 +229,14 @@ const articlesJson = JSON.stringify(articles);
 		let lastMouseY = 0;
 		let lastMouseTime = performance.now();
 		let cursorVelocity = 0;
+		let velX = 0;
 		let normX = 0;
+
+		let beaconTargetX = -200;
+		let beaconTargetY = -200;
+		let beaconX = -200;
+		let beaconY = -200;
+		let beaconVisible = false;
 
 		let lastDrawnKey = '';
 		let forceRedraw = true;
@@ -447,6 +472,30 @@ const articlesJson = JSON.stringify(articles);
 			}
 		});
 
+		function setBeaconVisible(visible: boolean) {
+			beaconVisible = visible;
+			if (pointerBeacon) pointerBeacon.classList.toggle('is-visible', visible);
+			if (heroSection) heroSection.classList.toggle('has-custom-beacon', visible);
+		}
+
+		if (heroSection && !isCoarsePointer && !reducedMotion) {
+			heroSection.addEventListener('mouseleave', () => {
+				setBeaconVisible(false);
+			});
+
+			heroSection.addEventListener('pointerdown', () => {
+				if (!pointerBeacon) return;
+				pointerBeacon.classList.add('is-pulsing');
+				setTimeout(() => pointerBeacon.classList.remove('is-pulsing'), 180);
+			});
+		}
+
+		document.addEventListener('mouseleave', () => {
+			hasMouseMoved = false;
+			targetIdx = ANGLE_MAP.center;
+			setBeaconVisible(false);
+		});
+
 		window.addEventListener(
 			'pointermove',
 			(e) => {
@@ -463,6 +512,7 @@ const articlesJson = JSON.stringify(articles);
 				const dtMs = Math.max(8, now - lastMouseTime);
 				const moveDist = Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY);
 				cursorVelocity = cursorVelocity * 0.7 + ((moveDist / dtMs) * 1000) * 0.3;
+				velX = velX * 0.65 + (((e.clientX - lastMouseX) / dtMs) * 1000) * 0.35;
 				lastMouseX = e.clientX;
 				lastMouseY = e.clientY;
 				lastMouseTime = now;
@@ -470,7 +520,7 @@ const articlesJson = JSON.stringify(articles);
 
 				normX = Math.max(-1, Math.min(1, dx / Math.max(220, window.innerWidth * 0.35)));
 
-				if (dist < 42) {
+				if (dist < 16) {
 					targetIdx = ANGLE_MAP.center;
 					currentThetaDeg = 0;
 				} else {
@@ -480,6 +530,28 @@ const articlesJson = JSON.stringify(articles);
 				}
 
 				updateSplitTypography(normX);
+
+				if (heroSection && pointerBeacon && !isCoarsePointer) {
+					const targetEl = e.target as HTMLElement | null;
+					const insideHero = heroSection.contains(targetEl);
+					const overInteractive = Boolean(targetEl?.closest('a, button, input, label'));
+					if (insideHero && !overInteractive) {
+						beaconTargetX = e.clientX;
+						beaconTargetY = e.clientY;
+						if (!beaconVisible) {
+							beaconX = e.clientX;
+							beaconY = e.clientY;
+						}
+						setBeaconVisible(true);
+
+						const isRight = normX >= 0;
+						pointerBeacon.classList.toggle('is-amber', isRight);
+						if (beaconIconTeal) beaconIconTeal.style.display = isRight ? 'none' : 'block';
+						if (beaconIconAmber) beaconIconAmber.style.display = isRight ? 'block' : 'none';
+					} else {
+						setBeaconVisible(false);
+					}
+				}
 			},
 			{ passive: true }
 		);
@@ -508,6 +580,14 @@ const articlesJson = JSON.stringify(articles);
 			}
 
 			cursorVelocity *= 0.94;
+			velX *= 0.9;
+
+			if (beaconVisible && pointerBeacon) {
+				beaconX += (beaconTargetX - beaconX) * 0.22;
+				beaconY += (beaconTargetY - beaconY) * 0.22;
+				const tilt = Math.max(-18, Math.min(18, velX / 55));
+				pointerBeacon.style.transform = `translate3d(${beaconX.toFixed(1)}px, ${beaconY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+			}
 
 			if (playingAction) {
 				const elapsed = (now - actionStartTime) / 1000;
@@ -540,19 +620,18 @@ const articlesJson = JSON.stringify(articles);
 				}
 			}
 
-			if (!hasMouseMoved || isCoarsePointer) {
+			if (isCoarsePointer) {
 				const t = now * 0.001;
 				const sway = Math.sin(t * 0.85);
 				normX = sway * 0.75;
 				currentThetaDeg = sway >= 0 ? 0 : 180;
 				targetIdx = Math.abs(sway) < 0.22 ? ANGLE_MAP.center : sway >= 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
 				updateSplitTypography(normX);
+			} else if (!hasMouseMoved) {
+				targetIdx = ANGLE_MAP.center;
 			}
 
-			const delta = shortestCircularDelta(currentIdx, targetIdx, LOOK_AROUND_COUNT);
-			currentIdx =
-				((currentIdx + delta * 0.14) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) %
-				LOOK_AROUND_COUNT;
+			currentIdx = stepTowardFrame(currentIdx, targetIdx, LOOK_AROUND_COUNT);
 
 			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(currentIdx);
 			drawFrame(frame, `look:${resolvedIndex}`);

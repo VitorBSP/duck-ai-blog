@@ -7,13 +7,13 @@ import { LOOK_AROUND_COUNT } from './duckFramesStore';
  */
 export const ANGLE_MAP = {
 	center: 0,
-	0: 24,
-	45: 152,
-	90: 145,
-	135: 136,
-	180: 124,
-	225: 89,
-	270: 74,
+	0: 34,
+	45: 147,
+	90: 141,
+	135: 134,
+	180: 114,
+	225: 74,
+	270: 64,
 	315: 54,
 } as const;
 
@@ -41,4 +41,10 @@ export function angleDegToFrameIndex(deg: number): number {
 	const f1 = ANGLE_MAP[a1];
 	const delta = shortestCircularDelta(f0, f1, LOOK_AROUND_COUNT);
 	return ((f0 + delta * t) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) % LOOK_AROUND_COUNT;
+}
+
+export function stepTowardFrame(current: number, target: number, total: number): number {
+	const delta = shortestCircularDelta(current, target, total);
+	const step = Math.max(-4.5, Math.min(4.5, delta * 0.14));
+	return ((current + step) % total + total) % total;
 }
