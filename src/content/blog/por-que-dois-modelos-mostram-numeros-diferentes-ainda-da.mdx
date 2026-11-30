@@ -1,0 +1,83 @@
+---
+title: "Por que dois modelos mostram números diferentes para o mesmo campeonato"
+description: "UFMG, Ainda Dá e outros sites divergem nas chances de título e Z4. Entenda de onde vem a diferença e por que o modelo mais sofisticado nem sempre vence."
+pubDate: 2026-11-30
+project: "ainda-da"
+campaign_id: "2026-11-30-ainda-da-modelos-numeros-diferentes"
+tags: ["ainda-da", "probabilidades", "brasileirao", "backtest"]
+readingTimeMinutes: 3
+primarySources:
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "UOL Esporte: chances do Brasileirão com cálculos da UFMG (19/11/2026)"
+    url: "https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/19/chances-brasileirao.ghtm"
+  - label: "Tabela oficial e regulamento (CBF)"
+    url: "https://www.cbf.com.br/"
+methodologyNote: "Este texto compara a lógica geral de modelos de simulação e descreve decisões do Ainda Dá. Não reproduz percentuais de terceiros. Probabilidade mede incerteza e não é garantia de resultado nem recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Todo fim de rodada a cena se repete. Sai uma manchete com as chances de título, Libertadores e Z4 calculadas pela UFMG. Você abre o [Ainda Dá](https://vitorbsp.github.io/aindada/) e o número do seu time é outro. Aí vem a pergunta: quem errou?
+
+Resposta curta: provavelmente ninguém. Os dois estão respondendo a perguntas parecidas com premissas diferentes. E entender essas premissas vale mais do que decorar qualquer percentual.
+
+## Três botões que mudam o resultado
+
+Todo simulador de campeonato precisa decidir a mesma coisa: qual a chance de cada jogo que falta? Daí em diante é sorteio repetido. A diferença nasce nessa primeira etapa, e três escolhas pesam mais que o resto:
+
+1. **Como medir a força de cada time.** Dá para olhar só a campanha desta temporada, misturar com temporadas anteriores ou dar mais peso aos jogos recentes. Um time que mudou de técnico em outubro vira outro time, dependendo da janela.
+
+2. **Quanto vale jogar em casa.** O mando de campo não é um número sagrado. Cada modelo estima o seu, e uma diferença pequena, repetida em dezenas de jogos, desloca a tabela final.
+
+3. **Quantas simulações rodar.** Com poucas repetições, o número oscila só por sorte do sorteio. O Ainda Dá usa 100.000 simulações por atualização para que o ruído do computador fique bem abaixo da incerteza do próprio futebol.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "3 escolhas", rotulo: "Força, mando e simulações", nota: "Pequenas diferenças aqui viram números distintos na tabela" },
+    { valor: "100.000", rotulo: "Simulações no Ainda Dá", nota: "Reduz o ruído do sorteio, não a incerteza do jogo" },
+    { valor: "1 pergunta", rotulo: "Qual a chance de cada jogo?", nota: "O resto é repetir o campeonato muitas vezes" },
+  ]}
+/>
+
+## Quando o modelo mais sofisticado perde
+
+Aqui entra um bastidor que me ensinou bastante. No começo do projeto, a tentação foi usar o modelo mais "chique" possível: Dixon-Coles (uma correção clássica para placares baixos), ajuste de inflação de empates e propagação da incerteza dos parâmetros.
+
+Parecia óbvio que mais sofisticação daria um número melhor. Não deu. Eu montei um backtest (rodar o modelo em campeonatos passados, escondendo o futuro dele) e comparei as versões pelo log loss da posição final. Resultado: as versões mais complexas **pioraram** a métrica na validação. Foram descartadas com base em evidência, não em gosto.
+
+O motivo é um velho conhecido de quem estuda estatística: com poucos jogos por time, cada parâmetro extra é mais um lugar onde o modelo aprende o acaso. Complexidade sem dados suficientes vira decoração.
+
+Isso muda a leitura da pergunta inicial. Dois modelos diferentes não são "o certo" e "o errado". São duas apostas sobre quanta complexidade os dados aguentam. A forma honesta de comparar é o backtest, não a manchete.
+
+## Como usar essa informação como torcedor
+
+Algumas regras práticas, sem precisar abrir planilha:
+
+* **Compare a direção, não o decimal.** Se um modelo diz 40% e outro 46% para o mesmo risco, a história é a mesma: situação aberta e perigosa.
+* **Desconfie de precisão demais.** Qualquer número com casas decimais sobre jogos futuros carrega incerteza maior do que a casa sugere.
+* **Olhe quando o número foi calculado.** Uma probabilidade de segunda-feira não vale na quarta, depois de uma rodada inteira. O Ainda Dá atualiza de 30 a 60 minutos depois dos jogos, não durante.
+* **Pergunte pela validação.** Um modelo que mostra como se saiu em campeonatos passados merece mais confiança do que um que só mostra o futuro.
+
+<NotaMetodologica titulo="Nota Metodológica" projeto="Ainda Dá">
+  Este artigo não reproduz percentuais da UFMG nem de outros sites: cada modelo tem premissas próprias de força, mando e simulação, e comparar números isolados sem esse contexto induz a erro. A descrição do backtest é qualitativa. O resultado numérico completo fica no repositório do <strong>Ainda Dá</strong>. Probabilidades descrevem incerteza e não são promessa de resultado nem dica de aposta.
+</NotaMetodologica>
+
+## O que vem a seguir
+
+A última rodada do Brasileirão acontece em 02/12/2026. Vou acompanhar o Ainda Dá nesse dia pelo X (@souvitorp) e depois escrever aqui como o modelo se saiu, acertos e escorregões incluídos. Se quiser a base dessa conversa, leia também [como a matemática calcula chances no futebol](/blog/matematica-probabilidades-futebol-ainda-da).
+
+Enquanto isso, o melhor jeito de sentir a diferença entre modelos é mexer nos placares você mesmo e ver quanto cada resultado empurra o seu time.
+
+<CaixaCTA
+  campaignId="2026-11-30-ainda-da-modelos-numeros-diferentes"
+  titulo="Mexa nos placares e compare"
+  descricao="Fixe resultados das últimas rodadas no Ainda Dá e veja quanto cada jogo muda as chances do seu time."
+  rotuloBotao="Simular no Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+/>
