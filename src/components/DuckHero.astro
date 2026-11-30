@@ -20,23 +20,12 @@ const articlesJson = JSON.stringify(articles);
 	<div class="obs-hero-grid" aria-hidden="true"></div>
 	<div class="obs-hero-ambient" aria-hidden="true"></div>
 
-	<!-- Top Micro-Kicker + HUD Toggle -->
+	<!-- Top Micro-Kicker -->
 	<div class="container obs-hero-topbar">
 		<div class="obs-kicker-pill">
 			<span class="obs-pulse-dot" aria-hidden="true"></span>
 			<span>VÍTOR PEREIRA · ESTATÍSTICA · IA · OPEN CODE</span>
 		</div>
-
-		<button
-			id="hero-hud-toggle"
-			type="button"
-			class="obs-hud-toggle"
-			aria-pressed="false"
-			title="Ativar Raio-X Estatístico (HUD)"
-		>
-			<span class="obs-hud-indicator" aria-hidden="true"></span>
-			<span>[ HUD: <strong id="hero-hud-state">OFF</strong> ]</span>
-		</button>
 	</div>
 
 	<!-- Center Interactive Stage: Split Typography + Duck Canvas -->
@@ -161,54 +150,17 @@ const articlesJson = JSON.stringify(articles);
 
 <script>
 	import {
+		ANGLE_MAP,
+		angleDegToFrameIndex,
+		normalizeDeg,
+		shortestCircularDelta,
+	} from '../lib/duckCalibration';
+	import {
 		ACTION_COUNT,
 		LOOK_AROUND_COUNT,
+		type DuckFrame,
 		duckFramesStore,
 	} from '../lib/duckFramesStore';
-
-	/**
-	 * CALIBRAÇÃO RÁPIDA (estilo Pouterby)
-	 * Mapeia ângulos (em graus, sendo 0° = direita, 90° = baixo, 180° = esquerda, 270° = cima)
-	 * para os índices 0-based do array `look-around` (frame_0001.webp = índice 0).
-	 * Ajuste estes números caso troque o vídeo do Google Flow.
-	 */
-	const ANGLE_MAP = {
-		center: 0,
-		0: 24,
-		45: 152,
-		90: 145,
-		135: 136,
-		180: 124,
-		225: 89,
-		270: 74,
-		315: 54,
-	} as const;
-
-	const CALIBRATED_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
-
-	function normalizeDeg(deg: number): number {
-		return ((deg % 360) + 360) % 360;
-	}
-
-	function shortestCircularDelta(from: number, to: number, total: number): number {
-		let diff = (to - from) % total;
-		if (diff > total / 2) diff -= total;
-		if (diff < -total / 2) diff += total;
-		return diff;
-	}
-
-	function angleDegToFrameIndex(deg: number): number {
-		const a = normalizeDeg(deg);
-		const sector = Math.floor(a / 45) % 8;
-		const nextSector = (sector + 1) % 8;
-		const a0 = CALIBRATED_ANGLES[sector];
-		const a1 = CALIBRATED_ANGLES[nextSector];
-		const t = (a - a0) / 45;
-		const f0 = ANGLE_MAP[a0];
-		const f1 = ANGLE_MAP[a1];
-		const delta = shortestCircularDelta(f0, f1, LOOK_AROUND_COUNT);
-		return ((f0 + delta * t) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) % LOOK_AROUND_COUNT;
-	}
 
 	(() => {
 		const canvas = document.getElementById('hero-duck-canvas') as HTMLCanvasElement | null;
@@ -220,11 +172,7 @@ const articlesJson = JSON.stringify(articles);
 
 		const wordLeft = document.getElementById('word-left');
 		const wordRight = document.getElementById('word-right');
-		const hudToggleBtns = [
-			document.getElementById('hero-hud-toggle'),
-			document.getElementById('btn-toggle-hud'),
-		].filter(Boolean) as HTMLButtonElement[];
-		const hudStateHero = document.getElementById('hero-hud-state');
+		const hudNavBtn = document.getElementById('btn-toggle-hud') as HTMLButtonElement | null;
 		const hudStateNav = document.getElementById('hud-nav-state');
 		const hudNavDot = document.getElementById('hud-nav-dot');
 		const hudSvg = document.getElementById('hero-hud-svg');
@@ -236,7 +184,7 @@ const articlesJson = JSON.stringify(articles);
 		const hudDot = document.getElementById('hud-gaze-dot');
 		const hudGaussian = document.getElementById('hud-gaussian-path');
 
-		const btnChoose = document.getElementById('btn-duck-choose');
+		const btnChoose = document.getElementById('btn-duck-choose') as HTMLButtonElement | null;
 		const pickCard = document.getElementById('duck-pick-card');
 		const pickBadge = document.getElementById('pick-badge');
 		const pickTitle = document.getElementById('pick-title');
@@ -253,6 +201,8 @@ const articlesJson = JSON.stringify(articles);
 		let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
 		let hudActive = false;
+		let inViewport = true;
+		let rafId: number | null = null;
 		let currentIdx = ANGLE_MAP.center;
 		let targetIdx = ANGLE_MAP.center;
 		let currentThetaDeg = 0;
@@ -261,12 +211,17 @@ const articlesJson = JSON.stringify(articles);
 		let lastMouseY = 0;
 		let lastMouseTime = performance.now();
 		let cursorVelocity = 0;
-		let normX = 0; // -1 (left) .. 1 (right)
+		let normX = 0;
+
+		let lastDrawnKey = '';
+		let forceRedraw = true;
 
 		let playingAction = false;
 		let actionStartTime = 0;
+		let pickShownInAction = false;
+		let actionShowPickOnFinish = false;
 		const ACTION_FPS = 30;
-		let pendingActionCallback: (() => void) | null = null;
+		const DEFAULT_CHOOSE_LABEL = 'Deixar o Pato escolher ✦';
 
 		function resize() {
 			const rect = canvasWrap!.getBoundingClientRect();
@@ -277,24 +232,23 @@ const articlesJson = JSON.stringify(articles);
 			canvas!.width = Math.round(width * dpr);
 			canvas!.height = Math.round(height * dpr);
 			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+			forceRedraw = true;
 		}
 
 		function setHud(next: boolean) {
 			hudActive = next;
-			if (hudStateHero) hudStateHero.textContent = next ? 'ON' : 'OFF';
 			if (hudStateNav) hudStateNav.textContent = next ? 'ON' : 'OFF';
 			if (hudNavDot) hudNavDot.classList.toggle('is-on', next);
-			hudToggleBtns.forEach((b) => {
-				b.setAttribute('aria-pressed', String(next));
-				b.classList.toggle('is-active', next);
-			});
+			if (hudNavBtn) {
+				hudNavBtn.setAttribute('aria-pressed', String(next));
+				hudNavBtn.classList.toggle('is-active', next);
+			}
 			hudSvg?.classList.toggle('is-visible', next);
 			hudReadout?.classList.toggle('is-visible', next);
+			if (next) forceRedraw = true;
 		}
 
-		hudToggleBtns.forEach((btn) => {
-			btn.addEventListener('click', () => setHud(!hudActive));
-		});
+		hudNavBtn?.addEventListener('click', () => setHud(!hudActive));
 
 		function updateSplitTypography(nx: number) {
 			if (!wordLeft || !wordRight) return;
@@ -306,12 +260,12 @@ const articlesJson = JSON.stringify(articles);
 				return;
 			}
 
-			// nx in [-1, 1]: negative = cursor on left (Estatística), positive = right (IA & Open Code)
 			const leftStrength = Math.max(0, Math.min(1, (-nx + 0.15) / 1.15));
 			const rightStrength = Math.max(0, Math.min(1, (nx + 0.15) / 1.15));
 
-			const leftWeight = Math.round(300 + leftStrength * 500);
-			const rightWeight = Math.round(300 + rightStrength * 500);
+			// Eixo variável Space Grotesk: 300..700
+			const leftWeight = Math.round(300 + leftStrength * 400);
+			const rightWeight = Math.round(300 + rightStrength * 400);
 			const leftOpacity = 0.45 + leftStrength * 0.55;
 			const rightOpacity = 0.45 + rightStrength * 0.55;
 
@@ -343,7 +297,6 @@ const articlesJson = JSON.stringify(articles);
 				hudDot.setAttribute('cy', gy.toFixed(1));
 			}
 
-			// Curva normal dinâmica no rodapé do SVG reagindo ao cursor
 			if (hudGaussian) {
 				const mu = 210 + normX * 58;
 				const sigma = 26 + Math.min(34, vel / 45);
@@ -360,13 +313,13 @@ const articlesJson = JSON.stringify(articles);
 			}
 		}
 
-		function drawFrame(frame: CanvasImageBitmap | HTMLImageElement | null) {
+		function drawFrame(frame: DuckFrame | null, key: string) {
 			if (!frame || !width || !height) return;
-			ctx!.clearRect(0, 0, width, height);
+			if (!forceRedraw && !hudActive && key === lastDrawnKey) return;
 
+			ctx!.clearRect(0, 0, width, height);
 			const fw = 'width' in frame ? frame.width : 1080;
 			const fh = 'height' in frame ? frame.height : 1920;
-			// Enquadra o pato centralizado mantendo proporção sem cortar cabeça/óculos
 			const scale = Math.max(width / fw, height / fh) * 0.96;
 			const dw = fw * scale;
 			const dh = fh * scale;
@@ -374,16 +327,8 @@ const articlesJson = JSON.stringify(articles);
 			const dy = (height - dh) * 0.35;
 
 			ctx!.drawImage(frame, dx, dy, dw, dh);
-		}
-
-		function triggerActionSequence(onFinish?: () => void) {
-			if (reducedMotion) {
-				onFinish?.();
-				return;
-			}
-			playingAction = true;
-			actionStartTime = performance.now();
-			pendingActionCallback = onFinish ?? null;
+			lastDrawnKey = key;
+			forceRedraw = false;
 		}
 
 		function getSmartRecommendation() {
@@ -421,7 +366,7 @@ const articlesJson = JSON.stringify(articles);
 					badge: 'SIMULAÇÃO AO VIVO · O PATO ESCOLHEU ✦',
 					title: 'Simulador Ainda Dá',
 					desc: 'Você já leu os artigos! Que tal testar placares e simular as probabilidades da rodada agora?',
-					meta: '10.000 CENÁRIOS · MONTE CARLO',
+					meta: '100.000 CENÁRIOS · MONTE CARLO',
 					href: 'https://vitorbsp.github.io/aindada/?utm_source=duckai_blog&utm_medium=duck_pick',
 					external: true,
 				},
@@ -461,16 +406,44 @@ const articlesJson = JSON.stringify(articles);
 			pickCard?.classList.remove('is-open');
 		}
 
-		closePickBtn?.addEventListener('click', hidePickCard);
-		btnChoose?.addEventListener('click', () => {
-			hidePickCard();
-			triggerActionSequence(() => showPickCard());
-		});
+		function startActionSequence(showCardAt70Pct: boolean) {
+			if (playingAction) return;
+			if (reducedMotion) {
+				if (showCardAt70Pct) showPickCard();
+				return;
+			}
 
-		// Tap no canvas no mobile dispara sequência action
+			duckFramesStore.preloadAction();
+			playingAction = true;
+			pickShownInAction = false;
+			actionShowPickOnFinish = showCardAt70Pct;
+			actionStartTime = performance.now();
+
+			if (btnChoose && showCardAt70Pct) {
+				btnChoose.disabled = true;
+				btnChoose.textContent = 'O pato está escolhendo...';
+			}
+			ensureLoopRunning();
+		}
+
+		closePickBtn?.addEventListener('click', hidePickCard);
+
+		if (btnChoose) {
+			const warmAction = () => {
+				duckFramesStore.preloadAction();
+			};
+			btnChoose.addEventListener('pointerenter', warmAction, { once: true });
+			btnChoose.addEventListener('focus', warmAction, { once: true });
+			btnChoose.addEventListener('click', () => {
+				if (playingAction) return;
+				hidePickCard();
+				startActionSequence(true);
+			});
+		}
+
 		canvas.addEventListener('click', () => {
 			if (isCoarsePointer && !playingAction) {
-				triggerActionSequence();
+				startActionSequence(false);
 			}
 		});
 
@@ -511,10 +484,25 @@ const articlesJson = JSON.stringify(articles);
 			{ passive: true }
 		);
 
+		function ensureLoopRunning() {
+			if (reducedMotion || !inViewport || rafId !== null) return;
+			rafId = requestAnimationFrame(loop);
+		}
+
+		function stopLoop() {
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		}
+
 		function loop(now: number) {
+			rafId = null;
+			if (!inViewport) return;
+
 			if (reducedMotion) {
-				const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-				drawFrame(frame);
+				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+				drawFrame(frame, `look:${resolvedIndex}`);
 				updateSplitTypography(0);
 				return;
 			}
@@ -524,30 +512,40 @@ const articlesJson = JSON.stringify(articles);
 			if (playingAction) {
 				const elapsed = (now - actionStartTime) / 1000;
 				const actionIdx = Math.floor(elapsed * ACTION_FPS);
+
+				if (
+					actionShowPickOnFinish &&
+					!pickShownInAction &&
+					actionIdx >= Math.floor(ACTION_COUNT * 0.7)
+				) {
+					pickShownInAction = true;
+					showPickCard();
+				}
+
 				if (actionIdx >= ACTION_COUNT) {
 					playingAction = false;
-					const cb = pendingActionCallback;
-					pendingActionCallback = null;
-					cb?.();
+					if (btnChoose) {
+						btnChoose.disabled = false;
+						btnChoose.textContent = DEFAULT_CHOOSE_LABEL;
+					}
+					if (actionShowPickOnFinish && !pickShownInAction) {
+						showPickCard();
+					}
 				} else {
-					const frame = duckFramesStore.getActionFrame(actionIdx);
-					drawFrame(frame);
+					const { frame, resolvedIndex } = duckFramesStore.getActionFrame(actionIdx);
+					drawFrame(frame, `action:${resolvedIndex}`);
 					updateHudSvg(currentThetaDeg, actionIdx, cursorVelocity);
-					requestAnimationFrame(loop);
+					ensureLoopRunning();
 					return;
 				}
 			}
 
-			// Mobile / touch sem mouse: alterna suavemente entre olhar esquerda e direita
 			if (!hasMouseMoved || isCoarsePointer) {
 				const t = now * 0.001;
-				const sway = Math.sin(t * 0.85); // -1 .. 1
+				const sway = Math.sin(t * 0.85);
 				normX = sway * 0.75;
 				currentThetaDeg = sway >= 0 ? 0 : 180;
-				targetIdx = sway >= 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
-				if (Math.abs(sway) < 0.22) {
-					targetIdx = ANGLE_MAP.center;
-				}
+				targetIdx = Math.abs(sway) < 0.22 ? ANGLE_MAP.center : sway >= 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
 				updateSplitTypography(normX);
 			}
 
@@ -557,29 +555,46 @@ const articlesJson = JSON.stringify(articles);
 				LOOK_AROUND_COUNT;
 
 			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(currentIdx);
-			drawFrame(frame);
+			drawFrame(frame, `look:${resolvedIndex}`);
 			updateHudSvg(currentThetaDeg, resolvedIndex, cursorVelocity);
 
-			requestAnimationFrame(loop);
+			ensureLoopRunning();
+		}
+
+		// Pausa o loop quando o Hero sai da viewport
+		if ('IntersectionObserver' in window) {
+			const io = new IntersectionObserver(
+				(entries) => {
+					const entry = entries[0];
+					inViewport = Boolean(entry?.isIntersecting);
+					if (inViewport) {
+						forceRedraw = true;
+						ensureLoopRunning();
+					} else {
+						stopLoop();
+					}
+				},
+				{ threshold: 0.05 }
+			);
+			io.observe(canvasWrap);
 		}
 
 		resize();
 		window.addEventListener('resize', resize);
 
 		duckFramesStore.subscribe(() => {
+			forceRedraw = true;
 			if (reducedMotion) {
-				const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-				drawFrame(frame);
+				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+				drawFrame(frame, `look:${resolvedIndex}`);
 			}
 		});
 
 		duckFramesStore.init().then(() => {
-			const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-			drawFrame(frame);
+			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+			drawFrame(frame, `look:${resolvedIndex}`);
 			updateSplitTypography(0);
-			if (!reducedMotion) {
-				requestAnimationFrame(loop);
-			}
+			ensureLoopRunning();
 		});
 	})();
 </script>

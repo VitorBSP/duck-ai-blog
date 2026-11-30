@@ -17,39 +17,12 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 </div>
 
 <script>
-	import { LOOK_AROUND_COUNT, duckFramesStore } from '../lib/duckFramesStore';
-
-	const ANGLE_MAP = {
-		center: 0,
-		0: 24,
-		45: 152,
-		90: 145,
-		135: 136,
-		180: 124,
-		225: 89,
-		270: 74,
-		315: 54,
-	} as const;
-
-	const CALIBRATED = [0, 45, 90, 135, 180, 225, 270, 315] as const;
-
-	function shortestDelta(from: number, to: number, total: number): number {
-		let d = (to - from) % total;
-		if (d > total / 2) d -= total;
-		if (d < -total / 2) d += total;
-		return d;
-	}
-
-	function degToIdx(deg: number): number {
-		const a = ((deg % 360) + 360) % 360;
-		const sec = Math.floor(a / 45) % 8;
-		const next = (sec + 1) % 8;
-		const a0 = CALIBRATED[sec];
-		const f0 = ANGLE_MAP[a0];
-		const f1 = ANGLE_MAP[CALIBRATED[next]];
-		const t = (a - a0) / 45;
-		return ((f0 + shortestDelta(f0, f1, LOOK_AROUND_COUNT) * t) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) % LOOK_AROUND_COUNT;
-	}
+	import {
+		ANGLE_MAP,
+		angleDegToFrameIndex,
+		shortestCircularDelta,
+	} from '../lib/duckCalibration';
+	import { LOOK_AROUND_COUNT, type DuckFrame, duckFramesStore } from '../lib/duckFramesStore';
 
 	(() => {
 		const canvases = Array.from(document.querySelectorAll('.mini-duck-canvas')) as HTMLCanvasElement[];
@@ -58,9 +31,11 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 		(window as Window & { __MINI_DUCKS_BOUND__?: boolean }).__MINI_DUCKS_BOUND__ = true;
 
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 		let pointerX = window.innerWidth * 0.5;
 		let pointerY = window.innerHeight * 0.5;
 		let hasPointer = false;
+		let rafId: number | null = null;
 
 		window.addEventListener(
 			'pointermove',
@@ -80,8 +55,11 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 				ctx,
 				w: 0,
 				h: 0,
-				currentIdx: ANGLE_MAP.center,
-				targetIdx: ANGLE_MAP.center,
+				visible: false,
+				currentIdx: ANGLE_MAP.center as number,
+				targetIdx: ANGLE_MAP.center as number,
+				lastDrawnIdx: -1,
+				forceRedraw: true,
 			};
 		});
 
@@ -95,16 +73,22 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 				inst.canvas.width = Math.round(rect.width * dpr);
 				inst.canvas.height = Math.round(rect.height * dpr);
 				inst.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				inst.forceRedraw = true;
 			});
 		}
 
-		function drawPeek(inst: (typeof instances)[number], frame: ImageBitmap | HTMLImageElement | null) {
+		function drawPeek(
+			inst: (typeof instances)[number],
+			frame: DuckFrame | null,
+			resolvedIdx: number
+		) {
 			if (!inst.ctx || !frame || !inst.w || !inst.h) return;
+			if (!inst.forceRedraw && resolvedIdx === inst.lastDrawnIdx) return;
+
 			inst.ctx.clearRect(0, 0, inst.w, inst.h);
 
 			const fw = 'width' in frame ? frame.width : 1080;
 			const fh = 'height' in frame ? frame.height : 1920;
-			// Recorte da cintura para cima (top ~56% do frame)
 			const cropH = fh * 0.56;
 			const scale = Math.max(inst.w / fw, inst.h / cropH) * 1.04;
 			const dw = fw * scale;
@@ -113,17 +97,33 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 			const dy = inst.h - dh + 6;
 
 			inst.ctx.drawImage(frame, 0, fh * 0.08, fw, cropH, dx, dy, dw, dh);
+			inst.lastDrawnIdx = resolvedIdx;
+			inst.forceRedraw = false;
+		}
+
+		function anyVisible(): boolean {
+			return instances.some((i) => i.visible);
+		}
+
+		function ensureLoop() {
+			if (reducedMotion || !anyVisible() || rafId !== null) return;
+			rafId = requestAnimationFrame(loop);
 		}
 
 		function loop(now: number) {
+			rafId = null;
+			if (!anyVisible()) return;
+
 			instances.forEach((inst) => {
+				if (!inst.visible) return;
+
 				if (reducedMotion) {
-					const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-					drawPeek(inst, frame);
+					const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+					drawPeek(inst, frame, resolvedIndex);
 					return;
 				}
 
-				if (hasPointer) {
+				if (hasPointer && !isCoarsePointer) {
 					const rect = inst.canvas.getBoundingClientRect();
 					const cx = rect.left + rect.width * 0.5;
 					const cy = rect.top + rect.height * 0.5;
@@ -132,37 +132,74 @@ const { id, label = 'OBSERVANDO', align = 'right' } = Astro.props;
 					if (Math.hypot(dx, dy) < 30) {
 						inst.targetIdx = ANGLE_MAP.center;
 					} else {
-						inst.targetIdx = degToIdx((Math.atan2(dy, dx) * 180) / Math.PI);
+						inst.targetIdx = angleDegToFrameIndex((Math.atan2(dy, dx) * 180) / Math.PI);
 					}
 				} else {
 					const sway = Math.sin(now * 0.0011);
-					inst.targetIdx = Math.abs(sway) < 0.25 ? ANGLE_MAP.center : sway > 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
+					inst.targetIdx =
+						Math.abs(sway) < 0.25 ? ANGLE_MAP.center : sway > 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
 				}
 
-				const delta = shortestDelta(inst.currentIdx, inst.targetIdx, LOOK_AROUND_COUNT);
+				const delta = shortestCircularDelta(inst.currentIdx, inst.targetIdx, LOOK_AROUND_COUNT);
 				inst.currentIdx =
 					((inst.currentIdx + delta * 0.14) % LOOK_AROUND_COUNT + LOOK_AROUND_COUNT) %
 					LOOK_AROUND_COUNT;
 
-				const { frame } = duckFramesStore.getLookAroundFrame(inst.currentIdx);
-				drawPeek(inst, frame);
+				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(inst.currentIdx);
+				drawPeek(inst, frame, resolvedIndex);
 			});
 
-			if (!reducedMotion) {
-				requestAnimationFrame(loop);
-			}
+			ensureLoop();
+		}
+
+		if ('IntersectionObserver' in window) {
+			const io = new IntersectionObserver(
+				(entries) => {
+					entries.forEach((entry) => {
+						const inst = instances.find((i) => i.canvas === entry.target);
+						if (!inst) return;
+						inst.visible = entry.isIntersecting;
+						if (entry.isIntersecting) {
+							inst.forceRedraw = true;
+						}
+					});
+					if (anyVisible()) {
+						ensureLoop();
+					} else if (rafId !== null) {
+						cancelAnimationFrame(rafId);
+						rafId = null;
+					}
+				},
+				{ threshold: 0.05 }
+			);
+			instances.forEach((inst) => io.observe(inst.canvas));
+		} else {
+			instances.forEach((inst) => {
+				inst.visible = true;
+			});
 		}
 
 		resizeAll();
 		window.addEventListener('resize', resizeAll);
+
+		duckFramesStore.subscribe(() => {
+			instances.forEach((inst) => {
+				inst.forceRedraw = true;
+				if (reducedMotion && inst.visible) {
+					const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+					drawPeek(inst, frame, resolvedIndex);
+				}
+			});
+		});
+
 		duckFramesStore.init().then(() => {
 			if (reducedMotion) {
 				instances.forEach((inst) => {
-					const { frame } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-					drawPeek(inst, frame);
+					const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+					drawPeek(inst, frame, resolvedIndex);
 				});
 			} else {
-				requestAnimationFrame(loop);
+				ensureLoop();
 			}
 		});
 	})();

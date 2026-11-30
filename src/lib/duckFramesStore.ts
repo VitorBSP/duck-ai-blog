@@ -15,6 +15,7 @@ class DuckFramesStore {
 	private action: Array<DuckFrame | null> = new Array(ACTION_COUNT).fill(null);
 	private initialPromise: Promise<void> | null = null;
 	private preloadStarted = false;
+	private actionPromise: Promise<void> | null = null;
 	private listeners = new Set<Listener>();
 	private actionLoadedCount = 0;
 
@@ -35,9 +36,9 @@ class DuckFramesStore {
 		});
 	}
 
-	private async decodeFrame(url: string): Promise<DuckFrame | null> {
+	private async decodeFrame(url: string, priority: RequestPriority = 'low'): Promise<DuckFrame | null> {
 		try {
-			const res = await fetch(url, { priority: 'low' as RequestPriority });
+			const res = await fetch(url, { priority });
 			if (!res.ok) return null;
 			const blob = await res.blob();
 			if (typeof createImageBitmap === 'function') {
@@ -61,15 +62,41 @@ class DuckFramesStore {
 		}
 	}
 
+	private scheduleIdle(fn: () => void): void {
+		if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+			(
+				window as Window & {
+					requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
+				}
+			).requestIdleCallback(fn, { timeout: 300 });
+		} else {
+			setTimeout(fn, 16);
+		}
+	}
+
+	private async loadInBatches(
+		indices: number[],
+		loader: (idx: number) => Promise<void>,
+		batchSize: number
+	): Promise<void> {
+		for (let i = 0; i < indices.length; i += batchSize) {
+			const slice = indices.slice(i, i + batchSize);
+			await Promise.all(slice.map(loader));
+			this.notify();
+			await new Promise<void>((resolve) => this.scheduleIdle(resolve));
+		}
+	}
+
 	/**
-	 * Fase 1: carrega apenas frame_0001.webp imediatamente para proteger o LCP.
-	 * Fase 2: baixa e decodifica o restante em lotes assíncronos em segundo plano.
+	 * Fase 1: carrega apenas frame_0001.webp com priority 'high' para proteger o LCP.
+	 * Fase 2: baixa o restante do look-around em lotes assíncronos ('low').
+	 * Em dispositivos pointer: coarse (mobile), carrega 1 a cada 2 frames para poupar VRAM.
 	 */
 	public init(): Promise<void> {
 		if (this.initialPromise) return this.initialPromise;
 
 		this.initialPromise = (async () => {
-			const first = await this.decodeFrame(LOOK_AROUND_PATH(0));
+			const first = await this.decodeFrame(LOOK_AROUND_PATH(0), 'high');
 			if (first) {
 				this.lookAround[0] = first;
 				this.notify();
@@ -84,71 +111,73 @@ class DuckFramesStore {
 		if (this.preloadStarted) return;
 		this.preloadStarted = true;
 
-		const schedule = (fn: () => void) => {
-			if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-				(window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(fn, { timeout: 300 });
-			} else {
-				setTimeout(fn, 16);
-			}
-		};
+		const isCoarse =
+			typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
-		const loadInBatches = async (
-			indices: number[],
-			loader: (idx: number) => Promise<void>,
-			batchSize: number
-		) => {
-			for (let i = 0; i < indices.length; i += batchSize) {
-				const slice = indices.slice(i, i + batchSize);
-				await Promise.all(slice.map(loader));
-				this.notify();
-				await new Promise<void>((resolve) => schedule(resolve));
-			}
-		};
-
-		schedule(async () => {
-			// Carrega primeiro frames-chave espaçados (a cada 4) para resposta rápida 360°
+		this.scheduleIdle(async () => {
 			const keyIndices: number[] = [];
 			const restIndices: number[] = [];
 			for (let i = 1; i < LOOK_AROUND_COUNT; i++) {
+				// Mobile (pointer: coarse): carrega apenas índices pares (1 a cada 2 frames)
+				if (isCoarse && i % 2 !== 0) continue;
 				if (i % 4 === 0) keyIndices.push(i);
 				else restIndices.push(i);
 			}
 
-			await loadInBatches(
+			await this.loadInBatches(
 				keyIndices,
 				async (idx) => {
 					if (!this.lookAround[idx]) {
-						this.lookAround[idx] = await this.decodeFrame(LOOK_AROUND_PATH(idx));
+						this.lookAround[idx] = await this.decodeFrame(LOOK_AROUND_PATH(idx), 'low');
 					}
 				},
 				8
 			);
 
-			await loadInBatches(
+			await this.loadInBatches(
 				restIndices,
 				async (idx) => {
 					if (!this.lookAround[idx]) {
-						this.lookAround[idx] = await this.decodeFrame(LOOK_AROUND_PATH(idx));
+						this.lookAround[idx] = await this.decodeFrame(LOOK_AROUND_PATH(idx), 'low');
 					}
 				},
 				10
 			);
+		});
+	}
 
-			const actionIndices = Array.from({ length: ACTION_COUNT }, (_, i) => i);
-			await loadInBatches(
-				actionIndices,
+	/**
+	 * Lazy-load da sequência action: disparado apenas no hover/focus do botão
+	 * "Deixar o Pato escolher" ou no primeiro clique/toque.
+	 */
+	public preloadAction(): Promise<void> {
+		if (this.actionPromise) return this.actionPromise;
+
+		this.actionPromise = (async () => {
+			const isCoarse =
+				typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+			const indices: number[] = [];
+			for (let i = 0; i < ACTION_COUNT; i++) {
+				if (isCoarse && i % 2 !== 0) continue;
+				indices.push(i);
+			}
+
+			await this.loadInBatches(
+				indices,
 				async (idx) => {
 					if (!this.action[idx]) {
-						const bmp = await this.decodeFrame(ACTION_PATH(idx));
+						const bmp = await this.decodeFrame(ACTION_PATH(idx), 'high');
 						if (bmp) {
 							this.action[idx] = bmp;
 							this.actionLoadedCount++;
 						}
 					}
 				},
-				8
+				10
 			);
-		});
+		})();
+
+		return this.actionPromise;
 	}
 
 	public getLookAroundFrame(index: number): { frame: DuckFrame | null; resolvedIndex: number } {
@@ -156,7 +185,6 @@ class DuckFramesStore {
 		const exact = this.lookAround[norm];
 		if (exact) return { frame: exact, resolvedIndex: norm };
 
-		// Fallback para o frame carregado mais próximo enquanto a Fase 2 termina
 		for (let offset = 1; offset < LOOK_AROUND_COUNT; offset++) {
 			const right = (norm + offset) % LOOK_AROUND_COUNT;
 			if (this.lookAround[right]) return { frame: this.lookAround[right], resolvedIndex: right };
@@ -166,18 +194,22 @@ class DuckFramesStore {
 		return { frame: null, resolvedIndex: 0 };
 	}
 
-	public getActionFrame(index: number): DuckFrame | null {
+	public getActionFrame(index: number): { frame: DuckFrame | null; resolvedIndex: number } {
 		const clamped = Math.max(0, Math.min(ACTION_COUNT - 1, Math.round(index)));
-		if (this.action[clamped]) return this.action[clamped];
+		if (this.action[clamped]) return { frame: this.action[clamped], resolvedIndex: clamped };
 		for (let offset = 1; offset < ACTION_COUNT; offset++) {
-			if (clamped - offset >= 0 && this.action[clamped - offset]) return this.action[clamped - offset];
-			if (clamped + offset < ACTION_COUNT && this.action[clamped + offset]) return this.action[clamped + offset];
+			if (clamped - offset >= 0 && this.action[clamped - offset]) {
+				return { frame: this.action[clamped - offset], resolvedIndex: clamped - offset };
+			}
+			if (clamped + offset < ACTION_COUNT && this.action[clamped + offset]) {
+				return { frame: this.action[clamped + offset], resolvedIndex: clamped + offset };
+			}
 		}
-		return this.lookAround[0];
+		return { frame: this.lookAround[0], resolvedIndex: -1 };
 	}
 
 	public isActionReady(): boolean {
-		return this.actionLoadedCount >= Math.floor(ACTION_COUNT * 0.5);
+		return this.actionLoadedCount >= 12;
 	}
 }
 

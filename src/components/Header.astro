@@ -23,7 +23,7 @@ function isActive(href: string): boolean {
 <header class:list={['site-header', { 'site-header-obsidian': obsidianHome }]}>
 	<div class="container header-inner">
 		<a class="brand-link" href="/" aria-label={`${SITE_TITLE} — Página inicial`}>
-			<span class="brand-mark" style="background: #F7F6F2;">
+			<span class="brand-mark" style={obsidianHome ? undefined : 'background: #F7F6F2;'}>
 				<img src="/brand/logo-duck-ai.png" alt={`Logotipo ${SITE_TITLE}`} width="36" height="36" />
 			</span>
 			<span class="brand-text">

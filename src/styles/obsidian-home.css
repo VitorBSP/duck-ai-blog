@@ -37,6 +37,11 @@ body.obsidian-home {
 	-webkit-backdrop-filter: blur(16px);
 }
 
+.site-header-obsidian .brand-mark {
+	background: rgba(13, 17, 23, 0.85);
+	border-color: rgba(255, 255, 255, 0.14);
+}
+
 .site-header-obsidian .brand-name {
 	font-family: 'Space Grotesk', sans-serif;
 	color: #f3f4f6;
@@ -133,7 +138,7 @@ body.obsidian-home {
 	z-index: 20;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: center;
 	gap: 0.75rem;
 }
 
@@ -499,9 +504,14 @@ body.obsidian-home {
 	transition: transform 0.15s ease, box-shadow 0.2s ease;
 }
 
-.obs-duck-choose-btn:hover {
+.obs-duck-choose-btn:hover:not(:disabled) {
 	transform: translateY(-1px);
 	box-shadow: 0 0 30px rgba(245, 158, 11, 0.48);
+}
+
+.obs-duck-choose-btn:disabled {
+	opacity: 0.78;
+	cursor: wait;
 }
 
 .obs-hint-text {
@@ -714,6 +724,10 @@ body.obsidian-home {
 	background: #0d1117;
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	box-shadow: none;
+}
+
+.obsidian-home .post-card[hidden] {
+	display: none;
 }
 
 .obsidian-home .post-card:hover {
