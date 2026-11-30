@@ -164,13 +164,15 @@ const articlesJson = JSON.stringify(articles);
 <script>
 	import {
 		ANGLE_MAP,
-		angleDegToFrameIndex,
+		LOOP_LEN,
+		LOOP_START,
+		angleDegToLoopPos,
+		loopPosToFrameIndex,
 		normalizeDeg,
-		stepTowardFrame,
+		stepTowardLoop,
 	} from '../lib/duckCalibration';
 	import {
 		ACTION_COUNT,
-		LOOK_AROUND_COUNT,
 		type DuckFrame,
 		duckFramesStore,
 	} from '../lib/duckFramesStore';
@@ -217,12 +219,19 @@ const articlesJson = JSON.stringify(articles);
 		let width = 0;
 		let height = 0;
 		let dpr = Math.min(window.devicePixelRatio || 1, 2);
+		let cachedRect = { left: 0, top: 0, width: 400, height: 430 };
+		let cachedWinW = window.innerWidth;
 
 		let hudActive = false;
 		let inViewport = true;
 		let rafId: number | null = null;
-		let currentIdx = ANGLE_MAP.center;
-		let targetIdx = ANGLE_MAP.center;
+		let lastTick = performance.now();
+
+		// Posição contínua no loop 360° [0, LOOP_LEN)
+		let currentLoopPos = 0;
+		let targetLoopPos = 0;
+		let useCenterFrame = true;
+
 		let currentThetaDeg = 0;
 		let hasMouseMoved = false;
 		let lastMouseX = 0;
@@ -230,13 +239,17 @@ const articlesJson = JSON.stringify(articles);
 		let lastMouseTime = performance.now();
 		let cursorVelocity = 0;
 		let velX = 0;
-		let normX = 0;
+		let targetNormX = 0;
+		let smoothNormX = 0;
+		let lastAppliedLeftW = -1;
+		let lastAppliedRightW = -1;
 
 		let beaconTargetX = -200;
 		let beaconTargetY = -200;
 		let beaconX = -200;
 		let beaconY = -200;
-		let beaconVisible = false;
+		let lastBeaconVisible = false;
+		let lastSide: 'left' | 'right' | null = null;
 
 		let lastDrawnKey = '';
 		let forceRedraw = true;
@@ -248,11 +261,22 @@ const articlesJson = JSON.stringify(articles);
 		const ACTION_FPS = 30;
 		const DEFAULT_CHOOSE_LABEL = 'Deixar o Pato escolher ✦';
 
-		function resize() {
+		function updateCachedRect() {
 			const rect = canvasWrap!.getBoundingClientRect();
-			if (!rect.width || !rect.height) return;
-			width = rect.width;
-			height = rect.height;
+			cachedRect = {
+				left: rect.left,
+				top: rect.top,
+				width: rect.width || 400,
+				height: rect.height || 430,
+			};
+			cachedWinW = window.innerWidth;
+		}
+
+		function resize() {
+			updateCachedRect();
+			if (!cachedRect.width || !cachedRect.height) return;
+			width = cachedRect.width;
+			height = cachedRect.height;
 			dpr = Math.min(window.devicePixelRatio || 1, 2);
 			canvas!.width = Math.round(width * dpr);
 			canvas!.height = Math.round(height * dpr);
@@ -270,7 +294,10 @@ const articlesJson = JSON.stringify(articles);
 			}
 			hudSvg?.classList.toggle('is-visible', next);
 			hudReadout?.classList.toggle('is-visible', next);
-			if (next) forceRedraw = true;
+			if (next) {
+				forceRedraw = true;
+				ensureLoopRunning();
+			}
 		}
 
 		hudNavBtn?.addEventListener('click', () => setHud(!hudActive));
@@ -278,9 +305,9 @@ const articlesJson = JSON.stringify(articles);
 		function updateSplitTypography(nx: number) {
 			if (!wordLeft || !wordRight) return;
 			if (reducedMotion) {
-				wordLeft.style.fontWeight = '600';
+				wordLeft.style.fontVariationSettings = '"wght" 600';
 				wordLeft.style.opacity = '0.92';
-				wordRight.style.fontWeight = '600';
+				wordRight.style.fontVariationSettings = '"wght" 600';
 				wordRight.style.opacity = '0.92';
 				return;
 			}
@@ -288,16 +315,19 @@ const articlesJson = JSON.stringify(articles);
 			const leftStrength = Math.max(0, Math.min(1, (-nx + 0.15) / 1.15));
 			const rightStrength = Math.max(0, Math.min(1, (nx + 0.15) / 1.15));
 
-			// Eixo variável Space Grotesk: 300..700
 			const leftWeight = Math.round(300 + leftStrength * 400);
 			const rightWeight = Math.round(300 + rightStrength * 400);
-			const leftOpacity = 0.45 + leftStrength * 0.55;
-			const rightOpacity = 0.45 + rightStrength * 0.55;
 
-			wordLeft.style.fontWeight = String(leftWeight);
-			wordLeft.style.opacity = leftOpacity.toFixed(2);
-			wordRight.style.fontWeight = String(rightWeight);
-			wordRight.style.opacity = rightOpacity.toFixed(2);
+			if (Math.abs(leftWeight - lastAppliedLeftW) >= 2) {
+				lastAppliedLeftW = leftWeight;
+				wordLeft.style.fontVariationSettings = `"wght" ${leftWeight}`;
+				wordLeft.style.opacity = (0.45 + leftStrength * 0.55).toFixed(2);
+			}
+			if (Math.abs(rightWeight - lastAppliedRightW) >= 2) {
+				lastAppliedRightW = rightWeight;
+				wordRight.style.fontVariationSettings = `"wght" ${rightWeight}`;
+				wordRight.style.opacity = (0.45 + rightStrength * 0.55).toFixed(2);
+			}
 		}
 
 		function updateHudSvg(thetaDeg: number, frameNum: number, vel: number) {
@@ -323,7 +353,7 @@ const articlesJson = JSON.stringify(articles);
 			}
 
 			if (hudGaussian) {
-				const mu = 210 + normX * 58;
+				const mu = 210 + smoothNormX * 58;
 				const sigma = 26 + Math.min(34, vel / 45);
 				const baseY = 428;
 				const amp = 44;
@@ -338,20 +368,44 @@ const articlesJson = JSON.stringify(articles);
 			}
 		}
 
-		function drawFrame(frame: DuckFrame | null, key: string) {
-			if (!frame || !width || !height) return;
-			if (!forceRedraw && !hudActive && key === lastDrawnKey) return;
-
-			ctx!.clearRect(0, 0, width, height);
-			const fw = 'width' in frame ? frame.width : 1080;
-			const fh = 'height' in frame ? frame.height : 1920;
+		function drawImageCentered(frame: DuckFrame, alpha: number) {
+			const fw = 'width' in frame ? frame.width : 560;
+			const fh = 'height' in frame ? frame.height : 996;
 			const scale = Math.max(width / fw, height / fh) * 0.96;
 			const dw = fw * scale;
 			const dh = fh * scale;
 			const dx = (width - dw) / 2;
 			const dy = (height - dh) * 0.35;
-
+			ctx!.globalAlpha = alpha;
 			ctx!.drawImage(frame, dx, dy, dw, dh);
+		}
+
+		function drawSingleFrame(frame: DuckFrame | null, key: string) {
+			if (!frame || !width || !height) return;
+			if (!forceRedraw && !hudActive && key === lastDrawnKey) return;
+
+			ctx!.clearRect(0, 0, width, height);
+			drawImageCentered(frame, 1);
+			ctx!.globalAlpha = 1;
+			lastDrawnKey = key;
+			forceRedraw = false;
+		}
+
+		function drawBlendedPair(
+			frameA: DuckFrame | null,
+			frameB: DuckFrame | null,
+			frac: number,
+			key: string
+		) {
+			if (!frameA || !width || !height) return;
+			if (!forceRedraw && !hudActive && key === lastDrawnKey) return;
+
+			ctx!.clearRect(0, 0, width, height);
+			drawImageCentered(frameA, 1);
+			if (frameB && frac > 0.02) {
+				drawImageCentered(frameB, frac);
+			}
+			ctx!.globalAlpha = 1;
 			lastDrawnKey = key;
 			forceRedraw = false;
 		}
@@ -473,7 +527,8 @@ const articlesJson = JSON.stringify(articles);
 		});
 
 		function setBeaconVisible(visible: boolean) {
-			beaconVisible = visible;
+			if (visible === lastBeaconVisible) return;
+			lastBeaconVisible = visible;
 			if (pointerBeacon) pointerBeacon.classList.toggle('is-visible', visible);
 			if (heroSection) heroSection.classList.toggle('has-custom-beacon', visible);
 		}
@@ -487,22 +542,33 @@ const articlesJson = JSON.stringify(articles);
 				if (!pointerBeacon) return;
 				pointerBeacon.classList.add('is-pulsing');
 				setTimeout(() => pointerBeacon.classList.remove('is-pulsing'), 180);
+				ensureLoopRunning();
 			});
 		}
 
 		document.addEventListener('mouseleave', () => {
 			hasMouseMoved = false;
-			targetIdx = ANGLE_MAP.center;
+			useCenterFrame = true;
+			targetNormX = 0;
 			setBeaconVisible(false);
+			ensureLoopRunning();
 		});
+
+		window.addEventListener(
+			'scroll',
+			() => {
+				updateCachedRect();
+				setBeaconVisible(false);
+			},
+			{ passive: true }
+		);
 
 		window.addEventListener(
 			'pointermove',
 			(e) => {
 				if (reducedMotion || e.pointerType === 'touch') return;
-				const rect = canvasWrap!.getBoundingClientRect();
-				const cx = rect.left + rect.width * 0.5;
-				const cy = rect.top + rect.height * 0.42;
+				const cx = cachedRect.left + cachedRect.width * 0.5;
+				const cy = cachedRect.top + cachedRect.height * 0.42;
 
 				const dx = e.clientX - cx;
 				const dy = e.clientY - cy;
@@ -518,18 +584,17 @@ const articlesJson = JSON.stringify(articles);
 				lastMouseTime = now;
 				hasMouseMoved = true;
 
-				normX = Math.max(-1, Math.min(1, dx / Math.max(220, window.innerWidth * 0.35)));
+				targetNormX = Math.max(-1, Math.min(1, dx / Math.max(220, cachedWinW * 0.35)));
 
 				if (dist < 16) {
-					targetIdx = ANGLE_MAP.center;
+					useCenterFrame = true;
 					currentThetaDeg = 0;
 				} else {
+					useCenterFrame = false;
 					const theta = Math.atan2(dy, dx);
 					currentThetaDeg = (theta * 180) / Math.PI;
-					targetIdx = angleDegToFrameIndex(currentThetaDeg);
+					targetLoopPos = angleDegToLoopPos(currentThetaDeg);
 				}
-
-				updateSplitTypography(normX);
 
 				if (heroSection && pointerBeacon && !isCoarsePointer) {
 					const targetEl = e.target as HTMLElement | null;
@@ -538,26 +603,33 @@ const articlesJson = JSON.stringify(articles);
 					if (insideHero && !overInteractive) {
 						beaconTargetX = e.clientX;
 						beaconTargetY = e.clientY;
-						if (!beaconVisible) {
+						if (!lastBeaconVisible) {
 							beaconX = e.clientX;
 							beaconY = e.clientY;
 						}
 						setBeaconVisible(true);
 
-						const isRight = normX >= 0;
-						pointerBeacon.classList.toggle('is-amber', isRight);
-						if (beaconIconTeal) beaconIconTeal.style.display = isRight ? 'none' : 'block';
-						if (beaconIconAmber) beaconIconAmber.style.display = isRight ? 'block' : 'none';
+						const side: 'left' | 'right' = targetNormX >= 0 ? 'right' : 'left';
+						if (side !== lastSide) {
+							lastSide = side;
+							const isRight = side === 'right';
+							pointerBeacon.classList.toggle('is-amber', isRight);
+							if (beaconIconTeal) beaconIconTeal.style.display = isRight ? 'none' : 'block';
+							if (beaconIconAmber) beaconIconAmber.style.display = isRight ? 'block' : 'none';
+						}
 					} else {
 						setBeaconVisible(false);
 					}
 				}
+
+				ensureLoopRunning();
 			},
 			{ passive: true }
 		);
 
 		function ensureLoopRunning() {
 			if (reducedMotion || !inViewport || rafId !== null) return;
+			lastTick = performance.now();
 			rafId = requestAnimationFrame(loop);
 		}
 
@@ -572,22 +644,34 @@ const articlesJson = JSON.stringify(articles);
 			rafId = null;
 			if (!inViewport) return;
 
+			const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
+			lastTick = now;
+
 			if (reducedMotion) {
 				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-				drawFrame(frame, `look:${resolvedIndex}`);
+				drawSingleFrame(frame, `look:${resolvedIndex}`);
 				updateSplitTypography(0);
 				return;
 			}
 
-			cursorVelocity *= 0.94;
-			velX *= 0.9;
+			cursorVelocity *= Math.pow(0.94, dtSec * 60);
+			velX *= Math.pow(0.9, dtSec * 60);
 
-			if (beaconVisible && pointerBeacon) {
-				beaconX += (beaconTargetX - beaconX) * 0.22;
-				beaconY += (beaconTargetY - beaconY) * 0.22;
+			let beaconSettled = true;
+			if (lastBeaconVisible && pointerBeacon) {
+				const beaconAlpha = 1 - Math.exp(-14 * dtSec);
+				beaconX += (beaconTargetX - beaconX) * beaconAlpha;
+				beaconY += (beaconTargetY - beaconY) * beaconAlpha;
 				const tilt = Math.max(-18, Math.min(18, velX / 55));
 				pointerBeacon.style.transform = `translate3d(${beaconX.toFixed(1)}px, ${beaconY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+				beaconSettled = Math.hypot(beaconTargetX - beaconX, beaconTargetY - beaconY) < 0.5 && Math.abs(velX) < 5;
 			}
+
+			// Suavização da tipografia variável no rAF com limiar
+			const typoAlpha = 1 - Math.exp(-10 * dtSec);
+			smoothNormX += (targetNormX - smoothNormX) * typoAlpha;
+			updateSplitTypography(smoothNormX);
+			const typoSettled = Math.abs(targetNormX - smoothNormX) < 0.01;
 
 			if (playingAction) {
 				const elapsed = (now - actionStartTime) / 1000;
@@ -613,9 +697,9 @@ const articlesJson = JSON.stringify(articles);
 					}
 				} else {
 					const { frame, resolvedIndex } = duckFramesStore.getActionFrame(actionIdx);
-					drawFrame(frame, `action:${resolvedIndex}`);
+					drawSingleFrame(frame, `action:${resolvedIndex}`);
 					updateHudSvg(currentThetaDeg, actionIdx, cursorVelocity);
-					ensureLoopRunning();
+					rafId = requestAnimationFrame(loop);
 					return;
 				}
 			}
@@ -623,30 +707,50 @@ const articlesJson = JSON.stringify(articles);
 			if (isCoarsePointer) {
 				const t = now * 0.001;
 				const sway = Math.sin(t * 0.85);
-				normX = sway * 0.75;
+				targetNormX = sway * 0.75;
 				currentThetaDeg = sway >= 0 ? 0 : 180;
-				targetIdx = Math.abs(sway) < 0.22 ? ANGLE_MAP.center : sway >= 0 ? ANGLE_MAP[0] : ANGLE_MAP[180];
-				updateSplitTypography(normX);
+				useCenterFrame = Math.abs(sway) < 0.22;
+				if (!useCenterFrame) {
+					targetLoopPos = angleDegToLoopPos(currentThetaDeg);
+				}
 			} else if (!hasMouseMoved) {
-				targetIdx = ANGLE_MAP.center;
+				useCenterFrame = true;
 			}
 
-			currentIdx = stepTowardFrame(currentIdx, targetIdx, LOOK_AROUND_COUNT);
+			let motionSettled = false;
+			if (useCenterFrame) {
+				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
+				drawSingleFrame(frame, `center:${resolvedIndex}`);
+				updateHudSvg(0, resolvedIndex, cursorVelocity);
+				motionSettled = true;
+			} else {
+				const { nextPos, delta } = stepTowardLoop(currentLoopPos, targetLoopPos, dtSec);
+				currentLoopPos = nextPos;
+				const exactFrameIdx = loopPosToFrameIndex(currentLoopPos);
+				const pair = duckFramesStore.getLookAroundPair(exactFrameIdx, LOOP_START, LOOP_LEN);
+				const blendKey =
+					pair.frameB && pair.frac > 0.02
+						? `blend:${pair.indexA}:${pair.indexB}:${Math.round(pair.frac * 20)}`
+						: `look:${pair.indexA}`;
+				drawBlendedPair(pair.frameA, pair.frameB, pair.frac, blendKey);
+				updateHudSvg(currentThetaDeg, pair.indexA, cursorVelocity);
+				motionSettled = Math.abs(delta) < 0.02;
+			}
 
-			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(currentIdx);
-			drawFrame(frame, `look:${resolvedIndex}`);
-			updateHudSvg(currentThetaDeg, resolvedIndex, cursorVelocity);
+			if (!isCoarsePointer && !playingAction && !hudActive && motionSettled && beaconSettled && typoSettled) {
+				return; // Pausa rAF até o próximo pointermove/clique
+			}
 
-			ensureLoopRunning();
+			rafId = requestAnimationFrame(loop);
 		}
 
-		// Pausa o loop quando o Hero sai da viewport
 		if ('IntersectionObserver' in window) {
 			const io = new IntersectionObserver(
 				(entries) => {
 					const entry = entries[0];
 					inViewport = Boolean(entry?.isIntersecting);
 					if (inViewport) {
+						updateCachedRect();
 						forceRedraw = true;
 						ensureLoopRunning();
 					} else {
@@ -659,19 +763,21 @@ const articlesJson = JSON.stringify(articles);
 		}
 
 		resize();
-		window.addEventListener('resize', resize);
+		window.addEventListener('resize', resize, { passive: true });
 
 		duckFramesStore.subscribe(() => {
 			forceRedraw = true;
 			if (reducedMotion) {
 				const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-				drawFrame(frame, `look:${resolvedIndex}`);
+				drawSingleFrame(frame, `look:${resolvedIndex}`);
+			} else {
+				ensureLoopRunning();
 			}
 		});
 
 		duckFramesStore.init().then(() => {
 			const { frame, resolvedIndex } = duckFramesStore.getLookAroundFrame(ANGLE_MAP.center);
-			drawFrame(frame, `look:${resolvedIndex}`);
+			drawSingleFrame(frame, `center:${resolvedIndex}`);
 			updateSplitTypography(0);
 			ensureLoopRunning();
 		});
