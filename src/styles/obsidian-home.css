@@ -109,7 +109,7 @@ body.obsidian-home {
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	padding: 1.5rem 0 2.25rem;
+	padding: 0.9rem 0 1.4rem;
 	background: #07090d;
 	overflow: hidden;
 }
@@ -136,52 +136,20 @@ body.obsidian-home {
 .obs-hero-topbar {
 	position: relative;
 	z-index: 20;
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
-	justify-content: space-between;
 	gap: 0.75rem;
 }
 
-.obs-engine-switch {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
-	padding: 0.22rem;
-	border-radius: 999px;
-	border: 1px solid rgba(255, 255, 255, 0.1);
-	background: rgba(13, 17, 23, 0.9);
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 0.68rem;
+.obs-hero-topbar .obs-kicker-pill {
+	grid-column: 2;
+	justify-self: center;
 }
 
-.obs-engine-label {
-	padding: 0 0.45rem 0 0.55rem;
-	color: #9ca3af;
-	letter-spacing: 0.06em;
-}
-
-.obs-engine-btn {
-	border: 0;
-	background: transparent;
-	color: #9ca3af;
-	padding: 0.26rem 0.65rem;
-	border-radius: 999px;
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 0.68rem;
-	font-weight: 500;
-	cursor: pointer;
-	transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.obs-engine-btn:hover {
-	color: #f3f4f6;
-}
-
-.obs-engine-btn.is-active {
-	background: rgba(20, 184, 166, 0.18);
-	color: #14b8a6;
-	font-weight: 600;
+.obs-hero-topbar .obs-hud-toggle {
+	grid-column: 3;
+	justify-self: end;
 }
 
 .obs-kicker-pill {
@@ -243,8 +211,8 @@ body.obsidian-home {
 	position: relative;
 	z-index: 10;
 	margin: auto;
-	padding-top: 1rem;
-	padding-bottom: 1rem;
+	padding-top: 0.45rem;
+	padding-bottom: 0.45rem;
 }
 
 .obs-stage-grid {
@@ -317,8 +285,26 @@ body.obsidian-home {
 .obs-canvas-wrap {
 	position: relative;
 	width: 100%;
-	max-width: 400px;
-	height: 430px;
+	max-width: 390px;
+	height: clamp(290px, 46vh, 390px);
+}
+
+.obs-poster-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	display: block;
+	pointer-events: none;
+	opacity: 1;
+	transition: opacity 200ms ease;
+	mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+}
+
+.obs-poster-img.is-hidden {
+	opacity: 0;
 }
 
 .obs-duck-canvas {
@@ -328,12 +314,42 @@ body.obsidian-home {
 	height: 100%;
 	display: block;
 	touch-action: manipulation;
+	opacity: 0;
+	transition: opacity 200ms ease;
 	mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
 	-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
 }
 
-.obs-duck-canvas[hidden] {
-	display: none;
+.obs-duck-canvas.is-ready {
+	opacity: 1;
+}
+
+.obs-click-pulse {
+	position: fixed;
+	z-index: 48;
+	pointer-events: none;
+	font-family: 'Space Grotesk', sans-serif;
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: #f59e0b;
+	text-shadow: 0 0 14px rgba(245, 158, 11, 0.75);
+	transform: translate(-50%, -50%);
+	animation: obsClickPulse 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes obsClickPulse {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, -40%) scale(0.7);
+	}
+	25% {
+		opacity: 1;
+		transform: translate(-50%, -70%) scale(1.1);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50%, -150%) scale(0.95);
+	}
 }
 
 /* Contextual Hero Pointer Beacon (Pouterby style) */
@@ -619,7 +635,7 @@ body.obsidian-home {
 }
 
 /* ==========================================================================
-   MiniDuckPeek (reuses duckFramesStore ImageBitmaps)
+   MiniDuckPeek (lightweight poster parallax, zero WebGL context)
    ========================================================================== */
 .obs-section-head-with-duck {
 	display: flex;
@@ -642,14 +658,18 @@ body.obsidian-home {
 	width: 136px;
 	height: 112px;
 	overflow: hidden;
+	perspective: 420px;
 }
 
-.mini-duck-canvas {
+.mini-duck-img {
 	width: 100%;
 	height: 100%;
+	object-fit: contain;
 	display: block;
-	mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
-	-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+	will-change: transform;
+	transform-origin: 50% 80%;
+	mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
 }
 
 .mini-duck-label {
@@ -923,6 +943,7 @@ body.obsidian-home {
 
 @media (max-width: 640px) {
 	.obs-hero-topbar {
+		display: flex;
 		flex-direction: column;
 		align-items: center;
 	}

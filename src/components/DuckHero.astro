@@ -20,37 +20,15 @@ const articlesJson = JSON.stringify(articles);
 	<div class="obs-hero-grid" aria-hidden="true"></div>
 	<div class="obs-hero-ambient" aria-hidden="true"></div>
 
-	<!-- Top Micro-Kicker + A/B Engine Selector -->
+	<!-- Top Micro-Kicker (centered) -->
 	<div class="container obs-hero-topbar">
 		<div class="obs-kicker-pill">
 			<span class="obs-pulse-dot" aria-hidden="true"></span>
 			<span>VÍTOR PEREIRA · ESTATÍSTICA · IA · OPEN CODE</span>
 		</div>
-
-		<div class="obs-engine-switch" role="group" aria-label="Selecionar motor de renderização do mascote">
-			<span class="obs-engine-label">MOTOR:</span>
-			<button
-				id="btn-engine-grid"
-				type="button"
-				class="obs-engine-btn is-active"
-				data-engine="grid"
-				aria-pressed="true"
-			>
-				GRID 2D
-			</button>
-			<button
-				id="btn-engine-3d"
-				type="button"
-				class="obs-engine-btn"
-				data-engine="3d"
-				aria-pressed="false"
-			>
-				3D LIVE
-			</button>
-		</div>
 	</div>
 
-	<!-- Center Interactive Stage: Split Typography + Duck Canvas -->
+	<!-- Center Interactive Stage: Split Typography + 3D Duck Canvas -->
 	<div class="container obs-hero-stage">
 		<div class="obs-stage-grid">
 			<!-- Left Flank: Estatística & Dados. -->
@@ -65,17 +43,22 @@ const articlesJson = JSON.stringify(articles);
 			<!-- Center Canvas Stage -->
 			<div class="obs-center-col">
 				<div id="hero-canvas-wrap" class="obs-canvas-wrap">
-					<!-- Modo A: Grade 2D Blender -->
-					<canvas
-						id="hero-duck-canvas"
-						class="obs-duck-canvas"
-						aria-label="Mascote Duck AI acompanhando o cursor em 2D"
-					></canvas>
-					<!-- Modo B: Three.js 3D ao vivo (carregado sob demanda) -->
+					<!-- LCP Poster (cross-fades out in 200ms when WebGL renders first frame) -->
+					<img
+						id="hero-duck-poster"
+						src="/brand/duck-poster.webp"
+						alt="Mascote Duck AI"
+						class="obs-poster-img"
+						width="390"
+						height="390"
+						fetchpriority="high"
+						decoding="async"
+					/>
+
+					<!-- Three.js 3D Live Mascot -->
 					<canvas
 						id="hero-duck-3d-canvas"
 						class="obs-duck-canvas"
-						hidden
 						aria-label="Mascote Duck AI em 3D ao vivo acompanhando o cursor"
 					></canvas>
 
@@ -118,10 +101,10 @@ const articlesJson = JSON.stringify(articles);
 					</svg>
 
 					<div id="hero-hud-readout" class="obs-hud-readout" aria-live="off">
-						<span>ENG: <strong id="hud-engine">GRID 2D</strong></span>
+						<span>ENG: <strong>3D LIVE</strong></span>
 						<span>FPS: <strong id="hud-fps">60</strong></span>
 						<span>θ: <strong id="hud-theta">0°</strong></span>
-						<span>CELL: <strong id="hud-frame">3×5</strong></span>
+						<span>YAW/PITCH: <strong id="hud-frame">0°/0°</strong></span>
 						<span>VEL: <strong id="hud-vel">0 px/s</strong></span>
 					</div>
 				</div>
@@ -169,7 +152,7 @@ const articlesJson = JSON.stringify(articles);
 			</button>
 		</div>
 		<p class="obs-hint-text">
-			Mova o cursor (ou toque no pato no celular) — teste GRID 2D vs 3D LIVE no topo
+			Mova o cursor (ou toque no pato) para interagir · HUD no topo direito
 		</p>
 	</div>
 
@@ -192,23 +175,15 @@ const articlesJson = JSON.stringify(articles);
 </script>
 
 <script>
-	import { clamp, mapNormalizedToGrid, stepLinear } from '../lib/duckCalibration';
-	import { type DuckFrame, duckFramesStore } from '../lib/duckFramesStore';
 	import type { DuckThreeEngine } from '../lib/duckThreeEngine';
 
-	type EngineMode = 'grid' | '3d';
+	const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 	(() => {
-		const canvas2D = document.getElementById('hero-duck-canvas') as HTMLCanvasElement | null;
 		const canvas3D = document.getElementById('hero-duck-3d-canvas') as HTMLCanvasElement | null;
+		const posterImg = document.getElementById('hero-duck-poster') as HTMLImageElement | null;
 		const canvasWrap = document.getElementById('hero-canvas-wrap');
-		if (!canvas2D || !canvas3D || !canvasWrap) return;
-
-		const ctx2D = canvas2D.getContext('2d');
-		if (!ctx2D) return;
-
-		const btnEngineGrid = document.getElementById('btn-engine-grid') as HTMLButtonElement | null;
-		const btnEngine3D = document.getElementById('btn-engine-3d') as HTMLButtonElement | null;
+		if (!canvas3D || !canvasWrap) return;
 
 		const wordLeft = document.getElementById('word-left');
 		const wordRight = document.getElementById('word-right');
@@ -217,7 +192,6 @@ const articlesJson = JSON.stringify(articles);
 		const hudNavDot = document.getElementById('hud-nav-dot');
 		const hudSvg = document.getElementById('hero-hud-svg');
 		const hudReadout = document.getElementById('hero-hud-readout');
-		const hudEngineEl = document.getElementById('hud-engine');
 		const hudFpsEl = document.getElementById('hud-fps');
 		const hudTheta = document.getElementById('hud-theta');
 		const hudFrame = document.getElementById('hud-frame');
@@ -243,16 +217,10 @@ const articlesJson = JSON.stringify(articles);
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
-		// Lê ?engine=grid|3d da URL (padrão: grid)
-		const urlParams = new URLSearchParams(window.location.search);
-		let activeEngine: EngineMode = urlParams.get('engine') === '3d' ? '3d' : 'grid';
 		let threeEngine: DuckThreeEngine | null = null;
-		let threeLoading = false;
-
 		let width = 0;
 		let height = 0;
-		let dpr = Math.min(window.devicePixelRatio || 1, 2);
-		let cachedRect = { left: 0, top: 0, width: 400, height: 430 };
+		let cachedRect = { left: 0, top: 0, width: 390, height: 360 };
 		let cachedWinW = window.innerWidth;
 		let cachedWinH = window.innerHeight;
 
@@ -261,13 +229,7 @@ const articlesJson = JSON.stringify(articles);
 		let rafId: number | null = null;
 		let lastTick = performance.now();
 
-		// Estado 2D Grid
-		let currentCol = 5;
-		let currentRow = 3;
-		let targetCol = 5;
-		let targetRow = 3;
-
-		// Estado comum do ponteiro
+		// Pointer & typography state
 		let hasMouseMoved = false;
 		let lastMouseX = 0;
 		let lastMouseY = 0;
@@ -277,37 +239,41 @@ const articlesJson = JSON.stringify(articles);
 		let targetNormX = 0;
 		let targetNormY = 0;
 		let smoothNormX = 0;
-		let currentThetaDeg = 0;
+
 		let lastAppliedLeftW = -1;
 		let lastAppliedRightW = -1;
 
-		let beaconTargetX = -200;
-		let beaconTargetY = -200;
-		let beaconX = -200;
-		let beaconY = -200;
+		let beaconX = 0;
+		let beaconY = 0;
+		let beaconTargetX = 0;
+		let beaconTargetY = 0;
 		let lastBeaconVisible = false;
 		let lastSide: 'left' | 'right' | null = null;
 
-		let lastDrawnKey = '';
-		let forceRedraw = true;
-
-		// FPS meter (para Modo A 2D; Modo B reporta o próprio FPS)
-		let fpsFrames = 0;
-		let fpsLastSample = performance.now();
-		let currentFps = 60;
-
 		let playingAction = false;
-		let actionStartTime = 0;
-		let actionShowPickOnFinish = false;
+		let pulseToggle = false;
 		const DEFAULT_CHOOSE_LABEL = 'Deixar o Pato escolher ✦';
 
+		function spawnClickPulse(clientX: number, clientY: number) {
+			if (reducedMotion) return;
+			pulseToggle = !pulseToggle;
+			const el = document.createElement('span');
+			el.className = 'obs-click-pulse';
+			el.textContent = pulseToggle ? '✓' : '✦';
+			el.style.left = `${clientX}px`;
+			el.style.top = `${clientY}px`;
+			document.body.appendChild(el);
+			setTimeout(() => el.remove(), 750);
+		}
+
 		function updateCachedRect() {
-			const rect = canvasWrap!.getBoundingClientRect();
+			if (!canvasWrap) return;
+			const rect = canvasWrap.getBoundingClientRect();
 			cachedRect = {
 				left: rect.left,
 				top: rect.top,
-				width: rect.width || 400,
-				height: rect.height || 430,
+				width: rect.width,
+				height: rect.height,
 			};
 			cachedWinW = window.innerWidth;
 			cachedWinH = window.innerHeight;
@@ -315,31 +281,20 @@ const articlesJson = JSON.stringify(articles);
 
 		function resize() {
 			updateCachedRect();
-			if (!cachedRect.width || !cachedRect.height) return;
 			width = cachedRect.width;
 			height = cachedRect.height;
-			dpr = Math.min(window.devicePixelRatio || 1, 2);
-			canvas2D!.width = Math.round(width * dpr);
-			canvas2D!.height = Math.round(height * dpr);
-			ctx2D!.setTransform(dpr, 0, 0, dpr, 0, 0);
-			forceRedraw = true;
+			if (!width || !height) return;
 			threeEngine?.resize(width, height);
 		}
 
-		function setHud(next: boolean) {
-			hudActive = next;
-			if (hudStateNav) hudStateNav.textContent = next ? 'ON' : 'OFF';
-			if (hudNavDot) hudNavDot.classList.toggle('is-on', next);
-			if (hudNavBtn) {
-				hudNavBtn.setAttribute('aria-pressed', String(next));
-				hudNavBtn.classList.toggle('is-active', next);
-			}
-			hudSvg?.classList.toggle('is-visible', next);
-			hudReadout?.classList.toggle('is-visible', next);
-			if (next) {
-				forceRedraw = true;
-				ensureLoopRunning();
-			}
+		function setHud(active: boolean) {
+			hudActive = active;
+			hudNavBtn?.classList.toggle('is-active', active);
+			hudNavBtn?.setAttribute('aria-pressed', active ? 'true' : 'false');
+			if (hudStateNav) hudStateNav.textContent = active ? 'ON' : 'OFF';
+			if (hudNavDot) hudNavDot.classList.toggle('is-active', active);
+			hudSvg?.classList.toggle('is-visible', active);
+			hudReadout?.classList.toggle('is-visible', active);
 		}
 
 		hudNavBtn?.addEventListener('click', () => setHud(!hudActive));
@@ -372,12 +327,11 @@ const articlesJson = JSON.stringify(articles);
 			}
 		}
 
-		function updateHudOverlay(thetaDeg: number, cellLabel: string, fps: number, vel: number) {
+		function updateHudOverlay(thetaDeg: number, yawPitchLabel: string, fps: number, vel: number) {
 			if (!hudActive) return;
-			if (hudEngineEl) hudEngineEl.textContent = activeEngine === '3d' ? '3D LIVE' : 'GRID 2D';
 			if (hudFpsEl) hudFpsEl.textContent = String(fps);
 			if (hudTheta) hudTheta.textContent = `${Math.round(thetaDeg)}°`;
-			if (hudFrame) hudFrame.textContent = cellLabel;
+			if (hudFrame) hudFrame.textContent = yawPitchLabel;
 			if (hudVel) hudVel.textContent = `${Math.round(vel)} px/s`;
 
 			const rad = (thetaDeg * Math.PI) / 180;
@@ -410,33 +364,6 @@ const articlesJson = JSON.stringify(articles);
 				d += ` L 360 ${baseY} Z`;
 				hudGaussian.setAttribute('d', d);
 			}
-		}
-
-		function drawGridFrame(frame: DuckFrame | null, mirrored: boolean, key: string) {
-			if (!frame || !width || !height) return;
-			if (!forceRedraw && !hudActive && key === lastDrawnKey) return;
-
-			ctx2D!.clearRect(0, 0, width, height);
-
-			const fw = 'width' in frame ? frame.width : 560;
-			const fh = 'height' in frame ? frame.height : 600;
-			const scale = Math.min(width / fw, height / fh) * 1.04;
-			const dw = fw * scale;
-			const dh = fh * scale;
-			const dx = (width - dw) / 2;
-			const dy = (height - dh) * 0.42;
-
-			ctx2D!.save();
-			ctx2D!.globalAlpha = 1; // Zero cross-fade / ghosting
-			if (mirrored) {
-				ctx2D!.translate(width, 0);
-				ctx2D!.scale(-1, 1);
-			}
-			ctx2D!.drawImage(frame, dx, dy, dw, dh);
-			ctx2D!.restore();
-
-			lastDrawnKey = key;
-			forceRedraw = false;
 		}
 
 		function getSmartRecommendation() {
@@ -514,135 +441,45 @@ const articlesJson = JSON.stringify(articles);
 			pickCard?.classList.remove('is-open');
 		}
 
-		function startActionSequence(showCardAtEnd: boolean) {
+		function startActionSequence(showCardAtEnd: boolean, pulseX?: number, pulseY?: number) {
+			if (pulseX !== undefined && pulseY !== undefined) {
+				spawnClickPulse(pulseX, pulseY);
+			}
 			if (playingAction) return;
-			if (reducedMotion) {
+			if (reducedMotion || !threeEngine) {
 				if (showCardAtEnd) showPickCard();
 				return;
 			}
 
 			playingAction = true;
-			actionShowPickOnFinish = showCardAtEnd;
-			actionStartTime = performance.now();
-
 			if (btnChoose && showCardAtEnd) {
 				btnChoose.disabled = true;
 				btnChoose.textContent = 'O pato está escolhendo...';
 			}
 
-			if (activeEngine === '3d' && threeEngine) {
-				threeEngine.triggerAction(() => {
-					playingAction = false;
-					if (btnChoose) {
-						btnChoose.disabled = false;
-						btnChoose.textContent = DEFAULT_CHOOSE_LABEL;
-					}
-					if (actionShowPickOnFinish) showPickCard();
-				});
-			} else {
-				ensureLoopRunning();
-			}
-		}
-
-		closePickBtn?.addEventListener('click', hidePickCard);
-
-		if (btnChoose) {
-			btnChoose.addEventListener('click', () => {
-				if (playingAction) return;
-				hidePickCard();
-				startActionSequence(true);
+			threeEngine.triggerAction(() => {
+				playingAction = false;
+				if (btnChoose) {
+					btnChoose.disabled = false;
+					btnChoose.textContent = DEFAULT_CHOOSE_LABEL;
+				}
+				if (showCardAtEnd) showPickCard();
 			});
 		}
 
-		const onCanvasTap = () => {
-			if (isCoarsePointer && !playingAction) {
-				startActionSequence(false);
-			}
-		};
-		canvas2D.addEventListener('click', onCanvasTap);
-		canvas3D.addEventListener('click', onCanvasTap);
-
-		async function switchEngine(mode: EngineMode) {
-			activeEngine = mode;
-			if (btnEngineGrid) {
-				const isGrid = mode === 'grid';
-				btnEngineGrid.classList.toggle('is-active', isGrid);
-				btnEngineGrid.setAttribute('aria-pressed', String(isGrid));
-			}
-			if (btnEngine3D) {
-				const is3d = mode === '3d';
-				btnEngine3D.classList.toggle('is-active', is3d);
-				btnEngine3D.setAttribute('aria-pressed', String(is3d));
-			}
-
-			// Atualiza ?engine= sem recarregar a página
-			const nextUrl = new URL(window.location.href);
-			nextUrl.searchParams.set('engine', mode);
-			window.history.replaceState({}, '', nextUrl.toString());
-
-			if (mode === '3d') {
-				canvas2D!.hidden = true;
-				canvas3D!.hidden = false;
-				if (!threeEngine && !threeLoading) {
-					threeLoading = true;
-					try {
-						const { DuckThreeEngine } = await import('../lib/duckThreeEngine');
-						if (activeEngine !== '3d') {
-							threeLoading = false;
-							return;
-						}
-						threeEngine = new DuckThreeEngine(
-							canvas3D!,
-							width || 400,
-							height || 430,
-							reducedMotion,
-							{
-								onTelemetry: ({ yawDeg, pitchDeg, fps }) => {
-									if (activeEngine === '3d') {
-										const theta = (Math.atan2(pitchDeg, yawDeg || 0.001) * 180) / Math.PI;
-										updateHudOverlay(
-											theta,
-											`${Math.round(yawDeg)}°/${Math.round(pitchDeg)}°`,
-											fps,
-											cursorVelocity
-										);
-									}
-								},
-							}
-						);
-						threeEngine.setVisible(inViewport);
-						if (hasMouseMoved) {
-							threeEngine.setPointerTarget(targetNormX, targetNormY);
-						}
-					} finally {
-						threeLoading = false;
-					}
-				}
-				ensureLoopRunning();
-			} else {
-				canvas3D!.hidden = true;
-				canvas2D!.hidden = false;
-				if (threeEngine) {
-					threeEngine.dispose();
-					threeEngine = null;
-				}
-				forceRedraw = true;
-				duckFramesStore.init().then((m) => {
-					if (m) {
-						const res = duckFramesStore.getGridFrame(Math.round(currentRow), Math.round(currentCol));
-						drawGridFrame(res.frame, res.mirrored, `r${res.row}c${res.col}m${res.mirrored}`);
-					}
-					ensureLoopRunning();
-				});
-			}
-		}
-
-		btnEngineGrid?.addEventListener('click', () => {
-			if (activeEngine !== 'grid') switchEngine('grid');
+		btnChoose?.addEventListener('click', () => {
+			hidePickCard();
+			const rect = btnChoose.getBoundingClientRect();
+			startActionSequence(true, rect.left + rect.width / 2, rect.top + 8);
 		});
-		btnEngine3D?.addEventListener('click', () => {
-			if (activeEngine !== '3d') switchEngine('3d');
+
+		canvas3D.addEventListener('click', (e) => {
+			const px = e.clientX || cachedRect.left + cachedRect.width / 2;
+			const py = e.clientY || cachedRect.top + cachedRect.height * 0.45;
+			startActionSequence(false, px, py);
 		});
+
+		closePickBtn?.addEventListener('click', hidePickCard);
 
 		function setBeaconVisible(visible: boolean) {
 			if (visible === lastBeaconVisible) return;
@@ -669,6 +506,7 @@ const articlesJson = JSON.stringify(articles);
 			lastMouseTime = 0;
 			targetNormX = 0;
 			targetNormY = 0;
+			threeEngine?.setPointerTarget(0, 0);
 			setBeaconVisible(false);
 			ensureLoopRunning();
 		});
@@ -706,11 +544,8 @@ const articlesJson = JSON.stringify(articles);
 				const maxDistY = Math.max(200, cachedWinH * 0.38);
 				targetNormX = clamp(dx / maxDistX, -1, 1);
 				targetNormY = clamp(dy / maxDistY, -1, 1);
-				currentThetaDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
 
-				if (activeEngine === '3d' && threeEngine) {
-					threeEngine.setPointerTarget(targetNormX, targetNormY);
-				}
+				threeEngine?.setPointerTarget(targetNormX, targetNormY);
 
 				if (heroSection && pointerBeacon && !isCoarsePointer) {
 					const targetEl = e.target as HTMLElement | null;
@@ -763,13 +598,6 @@ const articlesJson = JSON.stringify(articles);
 			const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
 			lastTick = now;
 
-			fpsFrames++;
-			if (now - fpsLastSample >= 500) {
-				currentFps = Math.round((fpsFrames * 1000) / (now - fpsLastSample));
-				fpsFrames = 0;
-				fpsLastSample = now;
-			}
-
 			cursorVelocity *= Math.pow(0.94, dtSec * 60);
 			velX *= Math.pow(0.9, dtSec * 60);
 
@@ -785,57 +613,6 @@ const articlesJson = JSON.stringify(articles);
 			smoothNormX += (targetNormX - smoothNormX) * typoAlpha;
 			updateSplitTypography(smoothNormX);
 
-			if (activeEngine === 'grid') {
-				const manifest = duckFramesStore.getManifest();
-				const cols = manifest?.cols ?? 11;
-				const rows = manifest?.rows ?? 7;
-
-				if (playingAction) {
-					const elapsed = (now - actionStartTime) / 1000;
-					if (elapsed >= 0.95) {
-						playingAction = false;
-						if (btnChoose) {
-							btnChoose.disabled = false;
-							btnChoose.textContent = DEFAULT_CHOOSE_LABEL;
-						}
-						if (actionShowPickOnFinish) showPickCard();
-					} else {
-						// Sequência rápida expressiva na grade 2D (varredura esquerda -> direita -> aceno)
-						const p = elapsed / 0.95;
-						const ax = Math.sin(p * Math.PI * 3) * 0.85;
-						const ay = Math.sin(p * Math.PI * 2) * 0.4;
-						const mapped = mapNormalizedToGrid(ax, ay, cols, rows);
-						targetCol = mapped.targetCol;
-						targetRow = mapped.targetRow;
-					}
-				} else {
-					const isIdle = isCoarsePointer || !hasMouseMoved || now - lastMouseTime > 1800;
-					if (isIdle) {
-						const t = now * 0.001;
-						const idleNx = Math.sin(t * 0.85) * 0.55;
-						const idleNy = Math.sin(t * 0.55) * 0.22;
-						targetNormX = idleNx;
-						currentThetaDeg = idleNx * 45;
-						const mapped = mapNormalizedToGrid(idleNx, idleNy, cols, rows);
-						targetCol = mapped.targetCol;
-						targetRow = mapped.targetRow;
-					} else {
-						const mapped = mapNormalizedToGrid(targetNormX, targetNormY, cols, rows);
-						targetCol = mapped.targetCol;
-						targetRow = mapped.targetRow;
-					}
-				}
-
-				currentCol = stepLinear(currentCol, targetCol, dtSec, 12).next;
-				currentRow = stepLinear(currentRow, targetRow, dtSec, 12).next;
-
-				const rIdx = Math.round(currentRow);
-				const cIdx = Math.round(currentCol);
-				const res = duckFramesStore.getGridFrame(rIdx, cIdx);
-				drawGridFrame(res.frame, res.mirrored, `r${res.row}c${res.col}m${res.mirrored}`);
-				updateHudOverlay(currentThetaDeg, `${res.row}×${res.col}`, currentFps, cursorVelocity);
-			}
-
 			rafId = requestAnimationFrame(loop);
 		}
 
@@ -847,7 +624,6 @@ const articlesJson = JSON.stringify(articles);
 					threeEngine?.setVisible(inViewport);
 					if (inViewport) {
 						updateCachedRect();
-						forceRedraw = true;
 						ensureLoopRunning();
 					} else {
 						stopLoop();
@@ -860,38 +636,36 @@ const articlesJson = JSON.stringify(articles);
 
 		resize();
 		window.addEventListener('resize', resize, { passive: true });
+		updateSplitTypography(0);
+		ensureLoopRunning();
 
-		duckFramesStore.subscribe(() => {
-			if (activeEngine !== 'grid') return;
-			forceRedraw = true;
-			if (reducedMotion) {
-				const m = duckFramesStore.getManifest();
-				const res = duckFramesStore.getGridFrame(
-					Math.floor((m?.rows ?? 7) / 2),
-					Math.floor((m?.cols ?? 11) / 2)
-				);
-				drawGridFrame(res.frame, res.mirrored, `r${res.row}c${res.col}m${res.mirrored}`);
+		// Inicializa o motor Three.js 3D definitivo e faz cross-fade do poster LCP
+		import('../lib/duckThreeEngine').then(({ DuckThreeEngine }) => {
+			threeEngine = new DuckThreeEngine(
+				canvas3D,
+				width || 390,
+				height || 360,
+				reducedMotion,
+				{
+					onReady: () => {
+						canvas3D.classList.add('is-ready');
+						posterImg?.classList.add('is-hidden');
+					},
+					onTelemetry: ({ yawDeg, pitchDeg, fps }) => {
+						const theta = (Math.atan2(pitchDeg, yawDeg || 0.001) * 180) / Math.PI;
+						updateHudOverlay(
+							theta,
+							`${Math.round(yawDeg)}°/${Math.round(pitchDeg)}°`,
+							fps,
+							cursorVelocity
+						);
+					},
+				}
+			);
+			threeEngine.setVisible(inViewport);
+			if (hasMouseMoved) {
+				threeEngine.setPointerTarget(targetNormX, targetNormY);
 			}
 		});
-
-		// Inicializa o motor escolhido via ?engine=grid|3d (padrão grid)
-		if (activeEngine === '3d') {
-			switchEngine('3d');
-			// Ainda carrega poster/grade em segundo plano para os MiniDuckPeek abaixo
-			duckFramesStore.init();
-		} else {
-			duckFramesStore.init().then((m) => {
-				const cr = Math.floor((m?.rows ?? 7) / 2);
-				const cc = Math.floor((m?.cols ?? 11) / 2);
-				currentRow = cr;
-				currentCol = cc;
-				targetRow = cr;
-				targetCol = cc;
-				const res = duckFramesStore.getGridFrame(cr, cc);
-				drawGridFrame(res.frame, res.mirrored, `r${res.row}c${res.col}m${res.mirrored}`);
-				updateSplitTypography(0);
-				ensureLoopRunning();
-			});
-		}
 	})();
 </script>
