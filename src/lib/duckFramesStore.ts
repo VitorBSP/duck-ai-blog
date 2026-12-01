@@ -194,6 +194,43 @@ class DuckFramesStore {
 		return { frame: null, resolvedIndex: 0 };
 	}
 
+	/**
+	 * Retorna par adjacente (fA, fB) com fração para blend suave apenas se ambos existirem em memória.
+	 */
+	public getLookAroundPair(
+		exactIdx: number,
+		loopStart: number,
+		loopLen: number
+	): {
+		frameA: DuckFrame | null;
+		frameB: DuckFrame | null;
+		frac: number;
+		indexA: number;
+		indexB: number;
+	} {
+		const rel = ((exactIdx - loopStart) % loopLen + loopLen) % loopLen;
+		const relA = Math.floor(rel);
+		const relB = (relA + 1) % loopLen;
+		const indexA = loopStart + relA;
+		const indexB = loopStart + relB;
+		const frac = rel - relA;
+
+		const exactA = this.lookAround[indexA];
+		const exactB = this.lookAround[indexB];
+		if (exactA && exactB) {
+			return { frameA: exactA, frameB: exactB, frac, indexA, indexB };
+		}
+
+		const fallback = this.getLookAroundFrame(indexA);
+		return {
+			frameA: fallback.frame,
+			frameB: null,
+			frac: 0,
+			indexA: fallback.resolvedIndex,
+			indexB: fallback.resolvedIndex,
+		};
+	}
+
 	public getActionFrame(index: number): { frame: DuckFrame | null; resolvedIndex: number } {
 		const clamped = Math.max(0, Math.min(ACTION_COUNT - 1, Math.round(index)));
 		if (this.action[clamped]) return { frame: this.action[clamped], resolvedIndex: clamped };

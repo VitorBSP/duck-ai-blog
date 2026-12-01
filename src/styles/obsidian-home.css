@@ -253,7 +253,7 @@ body.obsidian-home {
 	letter-spacing: -0.04em;
 	color: #f3f4f6;
 	font-weight: 600;
-	transition: font-weight 0.22s ease, opacity 0.22s ease;
+	transition: opacity 0.22s ease;
 }
 
 .obs-flank-desc {
@@ -324,10 +324,9 @@ body.obsidian-home {
 	margin-top: -17px;
 	border-radius: 999px;
 	border: 1px solid rgba(20, 184, 166, 0.55);
-	background: rgba(13, 17, 23, 0.85);
+	background: rgba(13, 17, 23, 0.94);
 	color: #14b8a6;
 	box-shadow: 0 0 20px rgba(20, 184, 166, 0.38);
-	backdrop-filter: blur(8px);
 	transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease;
 }
 
