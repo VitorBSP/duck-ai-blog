@@ -1,0 +1,17 @@
+{
+  "cols": 11,
+  "rows": 7,
+  "mirrored": false,
+  "startCol": 0,
+  "yaw": [
+    -50.0,
+    50.0
+  ],
+  "pitch": [
+    -22.0,
+    28.0
+  ],
+  "width": 560,
+  "height": 600,
+  "frame": "f_{row:02d}_{col:02d}.webp"
+}
