@@ -1,10 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {
-	attachProceduralEyes,
-	type DuckEyesController,
-	type EyeRigConfig,
-} from './duckEyesRig';
 import { createDuckLimbsController, type DuckLimbsController } from './duckLimbsAnim';
 
 interface ObjectRig {
@@ -17,7 +12,7 @@ interface ObjectRig {
 
 export interface DuckThreeCallbacks {
 	onTelemetry?: (info: { yawDeg: number; pitchDeg: number; fps: number }) => void;
-	onReady?: (info: { hasProceduralEyes: boolean }) => void;
+	onReady?: () => void;
 }
 
 export class DuckThreeEngine {
@@ -39,7 +34,6 @@ export class DuckThreeEngine {
 		eyelidR?: ObjectRig;
 	} = {};
 
-	private eyesCtrl: DuckEyesController | null = null;
 	private limbsCtrl: DuckLimbsController | null = null;
 	private hasNativeEyes = false;
 
@@ -74,7 +68,7 @@ export class DuckThreeEngine {
 	private readonly ACTION_DURATION = 1.05;
 	private onActionComplete: (() => void) | null = null;
 
-	// Native eyelid blink state (when GLB already contains DuckEye_L/R + DuckEyelid_L/R)
+	// Native eyelid blink state (when GLB contains DuckEye_L/R + DuckEyelid_L/R)
 	private nextBlinkAt = performance.now() + 3000;
 	private blinkState: 'idle' | 'closing' | 'opening' = 'idle';
 	private blinkPhaseStart = 0;
@@ -222,20 +216,14 @@ export class DuckThreeEngine {
 					eyelidR,
 				};
 
-				// Se o GLB já possuir os 4 nós nativos, anima-os; caso contrário anexa olhos procedurais
+				// Anima olhos/pálpebras nativos automaticamente quando presentes no GLB (ex.: ?model=mcp)
 				this.hasNativeEyes = Boolean(eyeL && eyeR && eyelidL && eyelidR);
-				if (!this.hasNativeEyes) {
-					const targetHeadBone = (head1?.obj ?? head0?.obj) as THREE.Bone | undefined;
-					if (targetHeadBone) {
-						this.eyesCtrl = attachProceduralEyes(targetHeadBone);
-					}
-				}
 
 				// Controlador de asas e pernas
 				this.limbsCtrl = createDuckLimbsController(this.modelRoot);
 
 				this.renderOnce();
-				this.callbacks.onReady?.({ hasProceduralEyes: Boolean(this.eyesCtrl) });
+				this.callbacks.onReady?.();
 				if (!this.reducedMotion && this.visible) {
 					this.startLoop();
 				}
@@ -245,16 +233,6 @@ export class DuckThreeEngine {
 				// Falha silenciosa se GLB não carregar
 			}
 		);
-	}
-
-	public getEyeConfig(): EyeRigConfig | null {
-		return this.eyesCtrl ? { ...this.eyesCtrl.config } : null;
-	}
-
-	public setEyeConfig(partial: Partial<EyeRigConfig>): void {
-		if (!this.eyesCtrl) return;
-		this.eyesCtrl.setConfig(partial);
-		this.renderOnce();
 	}
 
 	private applyWorldDelta(rig: ObjectRig | undefined, pitchRad: number, yawRad: number, rollRad = 0): void {
@@ -322,7 +300,6 @@ export class DuckThreeEngine {
 		this.actionStart = performance.now();
 		this.onActionComplete = onComplete ?? null;
 		this.limbsCtrl?.triggerConfirm();
-		this.eyesCtrl?.triggerBlink();
 		this.startLoop();
 	}
 
@@ -434,15 +411,13 @@ export class DuckThreeEngine {
 		// Asas e pernas (duckLimbsAnim.ts)
 		this.limbsCtrl?.update(dtSec, elapsedSec, idleSeconds, this.reducedMotion);
 
-		// Olhos: nós nativos (se existirem no GLB) ou olhos procedurais (duckEyesRig.ts)
+		// Olhos nativos (quando presentes no GLB, ex.: ?model=mcp)
 		if (this.hasNativeEyes) {
 			const eyeYaw = THREE.MathUtils.degToRad(this.eyeSmoothNx * 18);
 			const eyePitch = THREE.MathUtils.degToRad(this.eyeSmoothNy * 12);
 			this.applyWorldDelta(this.bones.eyeL, eyePitch, eyeYaw, 0);
 			this.applyWorldDelta(this.bones.eyeR, eyePitch, eyeYaw, 0);
 			this.updateNativeBlink(now);
-		} else {
-			this.eyesCtrl?.update(dtSec, goalNx, goalNy, this.reducedMotion);
 		}
 
 		// Iluminação reativa Obsidian
@@ -471,8 +446,6 @@ export class DuckThreeEngine {
 		this.disposed = true;
 		this.stopLoop();
 
-		this.eyesCtrl?.dispose();
-		this.eyesCtrl = null;
 		this.limbsCtrl = null;
 
 		if (this.modelRoot) {
