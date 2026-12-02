@@ -12,11 +12,11 @@ export interface EyeRigConfig {
 
 export const DEFAULT_EYE_CONFIG: EyeRigConfig = {
   offsetX: 0.068,
-  offsetY: 0.155,
-  offsetZ: 0.13,
-  eyeRadius: 0.044,
-  maxYawRad: THREE.MathUtils.degToRad(18),
-  maxPitchRad: THREE.MathUtils.degToRad(12),
+  offsetY: 0.156,
+  offsetZ: 0.108,
+  eyeRadius: 0.045,
+  maxYawRad: THREE.MathUtils.degToRad(16),
+  maxPitchRad: THREE.MathUtils.degToRad(11),
 };
 
 export interface DuckEyesController {
@@ -35,38 +35,38 @@ function createEyeballTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // Esclera branca levemente azulada (evita estourar no fundo escuro)
-  ctx.fillStyle = '#E8F0F2';
+  // Esclera branca suave (evita contraste estourado no fundo escuro)
+  ctx.fillStyle = '#DCE6EA';
   ctx.fillRect(0, 0, size, size);
 
   // Centro da textura mapeado na frente da esfera (u = 0.5, v = 0.5)
   const cx = size * 0.5;
   const cy = size * 0.5;
 
-  // Anel sutil de íris teal escura
-  const irisGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 46);
-  irisGrad.addColorStop(0, '#091418');
-  irisGrad.addColorStop(0.7, '#0F3C44');
-  irisGrad.addColorStop(1, '#071A1E');
+  // Anel sutil de íris teal escura (um pouco maior para olhar mais natural e menos esbugalhado)
+  const irisGrad = ctx.createRadialGradient(cx, cy, 16, cx, cy, 58);
+  irisGrad.addColorStop(0, '#071115');
+  irisGrad.addColorStop(0.68, '#0D3840');
+  irisGrad.addColorStop(1, '#061519');
   ctx.beginPath();
-  ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 58, 0, Math.PI * 2);
   ctx.fillStyle = irisGrad;
   ctx.fill();
 
   // Pupila preta central
   ctx.beginPath();
-  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 35, 0, Math.PI * 2);
   ctx.fillStyle = '#05070A';
   ctx.fill();
 
   // Catchlight (brilho estilo Pixar)
   ctx.beginPath();
-  ctx.arc(cx - 12, cy - 12, 9, 0, Math.PI * 2);
+  ctx.arc(cx - 14, cy - 14, 10, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(cx + 10, cy + 10, 4, 0, Math.PI * 2);
+  ctx.arc(cx + 12, cy + 12, 4.5, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.fill();
 
@@ -98,12 +98,12 @@ export function attachProceduralEyes(
 
   const eyeMat = new THREE.MeshStandardMaterial({
     map: eyeTex,
-    roughness: 0.12,
-    metalness: 0.05,
+    roughness: 0.14,
+    metalness: 0.04,
   });
 
   // Meia-esfera superior para a pálpebra
-  const lidGeo = new THREE.SphereGeometry(1.09, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const lidGeo = new THREE.SphereGeometry(1.07, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
   const lidMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#1A6E78'),
     roughness: 0.72,
@@ -125,10 +125,14 @@ export function attachProceduralEyes(
 
   const applyLayout = () => {
     const r = config.eyeRadius;
-    eyeL.scale.setScalar(r);
-    eyeR.scale.setScalar(r);
-    lidL.scale.setScalar(r);
-    lidR.scale.setScalar(r);
+    // Levemente achatado em Z (0.68) e mais alto (1.12) para encaixar rente atrás dos óculos sem esbugalhar
+    const sx = r * 1.06;
+    const sy = r * 1.12;
+    const sz = r * 0.68;
+    eyeL.scale.set(sx, sy, sz);
+    eyeR.scale.set(sx, sy, sz);
+    lidL.scale.set(sx, sy, sz);
+    lidR.scale.set(sx, sy, sz);
 
     eyeL.position.set( config.offsetX, config.offsetY, config.offsetZ);
     eyeR.position.set(-config.offsetX, config.offsetY, config.offsetZ);
@@ -141,8 +145,8 @@ export function attachProceduralEyes(
   let curYaw = 0;
   let curPitch = 0;
 
-  // Estado de piscada
-  const OPEN_ROT_X = THREE.MathUtils.degToRad(-68);
+  // Estado de piscada (pálpebra aberta mais recuada para não vazar de perfil)
+  const OPEN_ROT_X = THREE.MathUtils.degToRad(-82);
   const CLOSED_ROT_X = THREE.MathUtils.degToRad(18);
   let blinkTimer = 2.5 + Math.random() * 2.5;
   let blinkElapsed = -1;
