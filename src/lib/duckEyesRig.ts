@@ -11,9 +11,9 @@ export interface EyeRigConfig {
 }
 
 export const DEFAULT_EYE_CONFIG: EyeRigConfig = {
-  offsetX: 0.075,
-  offsetY: 0.065,
-  offsetZ: 0.155,
+  offsetX: 0.068,
+  offsetY: 0.24,
+  offsetZ: 0.14,
   eyeRadius: 0.042,
   maxYawRad: THREE.MathUtils.degToRad(18),
   maxPitchRad: THREE.MathUtils.degToRad(12),
