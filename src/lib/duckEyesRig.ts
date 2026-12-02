@@ -43,30 +43,30 @@ function createEyeballTexture(): THREE.CanvasTexture {
   const cx = size * 0.5;
   const cy = size * 0.5;
 
-  // Anel sutil de íris teal escura (um pouco maior para olhar mais natural e menos esbugalhado)
-  const irisGrad = ctx.createRadialGradient(cx, cy, 16, cx, cy, 58);
+  // Anel sutil de íris teal escura (proporção mais limpa e expressiva)
+  const irisGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 36);
   irisGrad.addColorStop(0, '#071115');
-  irisGrad.addColorStop(0.68, '#0D3840');
-  irisGrad.addColorStop(1, '#061519');
+  irisGrad.addColorStop(0.68, '#134E57');
+  irisGrad.addColorStop(1, '#081B20');
   ctx.beginPath();
-  ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 36, 0, Math.PI * 2);
   ctx.fillStyle = irisGrad;
   ctx.fill();
 
   // Pupila preta central
   ctx.beginPath();
-  ctx.arc(cx, cy, 35, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 21, 0, Math.PI * 2);
   ctx.fillStyle = '#05070A';
   ctx.fill();
 
   // Catchlight (brilho estilo Pixar)
   ctx.beginPath();
-  ctx.arc(cx - 14, cy - 14, 10, 0, Math.PI * 2);
+  ctx.arc(cx - 9, cy - 9, 7, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(cx + 12, cy + 12, 4.5, 0, Math.PI * 2);
+  ctx.arc(cx + 8, cy + 8, 3.2, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.fill();
 
