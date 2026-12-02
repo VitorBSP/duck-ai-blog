@@ -11,10 +11,10 @@ export interface EyeRigConfig {
 }
 
 export const DEFAULT_EYE_CONFIG: EyeRigConfig = {
-  offsetX: 0.082,
-  offsetY: 0.035,
-  offsetZ: 0.145,
-  eyeRadius: 0.044,
+  offsetX: 0.075,
+  offsetY: 0.065,
+  offsetZ: 0.155,
+  eyeRadius: 0.042,
   maxYawRad: THREE.MathUtils.degToRad(18),
   maxPitchRad: THREE.MathUtils.degToRad(12),
 };
@@ -82,8 +82,13 @@ export function attachProceduralEyes(
 ): DuckEyesController {
   const config: EyeRigConfig = { ...DEFAULT_EYE_CONFIG, ...initialConfig };
 
+  headBone.updateMatrixWorld(true);
+  const headWorldQuat = new THREE.Quaternion();
+  headBone.getWorldQuaternion(headWorldQuat);
+
   const group = new THREE.Group();
   group.name = 'DuckProceduralEyesGroup';
+  group.quaternion.copy(headWorldQuat).invert();
   headBone.add(group);
 
   const eyeTex = createEyeballTexture();
