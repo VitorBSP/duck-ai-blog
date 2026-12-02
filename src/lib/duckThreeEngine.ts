@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+	attachProceduralEyes,
+	type DuckEyesController,
+	type EyeRigConfig,
+} from './duckEyesRig';
+import { createDuckLimbsController, type DuckLimbsController } from './duckLimbsAnim';
 
 interface ObjectRig {
 	obj: THREE.Object3D;
@@ -11,7 +17,7 @@ interface ObjectRig {
 
 export interface DuckThreeCallbacks {
 	onTelemetry?: (info: { yawDeg: number; pitchDeg: number; fps: number }) => void;
-	onReady?: () => void;
+	onReady?: (info: { hasProceduralEyes: boolean }) => void;
 }
 
 export class DuckThreeEngine {
@@ -20,19 +26,22 @@ export class DuckThreeEngine {
 	private scene: THREE.Scene;
 	private camera: THREE.PerspectiveCamera;
 	private modelRoot: THREE.Object3D | null = null;
+	private modelUrl: string;
 
 	private bones: {
 		head0?: ObjectRig;
 		head1?: ObjectRig;
 		spine1?: ObjectRig;
 		spine2?: ObjectRig;
-		leftLimb?: ObjectRig;
-		rightLimb?: ObjectRig;
 		eyeL?: ObjectRig;
 		eyeR?: ObjectRig;
 		eyelidL?: ObjectRig;
 		eyelidR?: ObjectRig;
 	} = {};
+
+	private eyesCtrl: DuckEyesController | null = null;
+	private limbsCtrl: DuckLimbsController | null = null;
+	private hasNativeEyes = false;
 
 	// Reactive Obsidian lights
 	private rimLeftLight!: THREE.DirectionalLight;
@@ -42,12 +51,13 @@ export class DuckThreeEngine {
 	private cursorSpecularLight!: THREE.PointLight;
 
 	private rafId: number | null = null;
+	private startTime = performance.now();
 	private lastTick = performance.now();
 	private visible = true;
 	private disposed = false;
 	private reducedMotion: boolean;
 
-	// Pointer state (head, delayed body, fast eye spring)
+	// Pointer state
 	private targetNx = 0;
 	private targetNy = 0;
 	private smoothNx = 0;
@@ -55,17 +65,17 @@ export class DuckThreeEngine {
 	private bodySmoothNx = 0;
 	private eyeSmoothNx = 0;
 	private eyeSmoothNy = 0;
-	private lastPointerMove = 0;
+	private lastPointerMove = performance.now();
 	private hasPointerMoved = false;
 
-	// "Certinho" gesture (~1.1s)
+	// "Certinho" gesture (~1.05s)
 	private actionActive = false;
 	private actionStart = 0;
-	private readonly ACTION_DURATION = 1.1;
+	private readonly ACTION_DURATION = 1.05;
 	private onActionComplete: (() => void) | null = null;
 
-	// Optional eyelid blink state (3.2s..5.5s, 70ms close, 110ms open, 20% double blink)
-	private nextBlinkAt = performance.now() + 3400;
+	// Native eyelid blink state (when GLB already contains DuckEye_L/R + DuckEyelid_L/R)
+	private nextBlinkAt = performance.now() + 3000;
 	private blinkState: 'idle' | 'closing' | 'opening' = 'idle';
 	private blinkPhaseStart = 0;
 	private doubleBlinkPending = false;
@@ -87,11 +97,13 @@ export class DuckThreeEngine {
 		width: number,
 		height: number,
 		reducedMotion: boolean,
-		callbacks: DuckThreeCallbacks = {}
+		callbacks: DuckThreeCallbacks = {},
+		modelUrl = '/models/duck-rigged.glb'
 	) {
 		this.canvas = canvas;
 		this.reducedMotion = reducedMotion;
 		this.callbacks = callbacks;
+		this.modelUrl = modelUrl;
 
 		this.renderer = new THREE.WebGLRenderer({
 			canvas,
@@ -185,28 +197,45 @@ export class DuckThreeEngine {
 	private loadModel(): void {
 		const loader = new GLTFLoader();
 		loader.load(
-			'/models/duck-rigged.glb',
+			this.modelUrl,
 			(gltf) => {
 				if (this.disposed) return;
 				this.modelRoot = gltf.scene;
 				this.scene.add(this.modelRoot);
 				this.modelRoot.updateMatrixWorld(true);
 
+				const head0 = this.findBoneBySuffix(this.modelRoot, 'Head_0');
+				const head1 = this.findBoneBySuffix(this.modelRoot, 'Head_1');
+				const eyeL = this.findOptionalNode(this.modelRoot, 'DuckEye_L');
+				const eyeR = this.findOptionalNode(this.modelRoot, 'DuckEye_R');
+				const eyelidL = this.findOptionalNode(this.modelRoot, 'DuckEyelid_L');
+				const eyelidR = this.findOptionalNode(this.modelRoot, 'DuckEyelid_R');
+
 				this.bones = {
-					head0: this.findBoneBySuffix(this.modelRoot, 'Head_0'),
-					head1: this.findBoneBySuffix(this.modelRoot, 'Head_1'),
+					head0,
+					head1,
 					spine1: this.findBoneBySuffix(this.modelRoot, 'Spine_1'),
 					spine2: this.findBoneBySuffix(this.modelRoot, 'Spine_2'),
-					leftLimb: this.findBoneBySuffix(this.modelRoot, '0_Left_Limb_0'),
-					rightLimb: this.findBoneBySuffix(this.modelRoot, '0_Right_Limb_0'),
-					eyeL: this.findOptionalNode(this.modelRoot, 'DuckEye_L'),
-					eyeR: this.findOptionalNode(this.modelRoot, 'DuckEye_R'),
-					eyelidL: this.findOptionalNode(this.modelRoot, 'DuckEyelid_L'),
-					eyelidR: this.findOptionalNode(this.modelRoot, 'DuckEyelid_R'),
+					eyeL,
+					eyeR,
+					eyelidL,
+					eyelidR,
 				};
 
+				// Se o GLB já possuir os 4 nós nativos, anima-os; caso contrário anexa olhos procedurais
+				this.hasNativeEyes = Boolean(eyeL && eyeR && eyelidL && eyelidR);
+				if (!this.hasNativeEyes) {
+					const targetHeadBone = (head1?.obj ?? head0?.obj) as THREE.Bone | undefined;
+					if (targetHeadBone) {
+						this.eyesCtrl = attachProceduralEyes(targetHeadBone);
+					}
+				}
+
+				// Controlador de asas e pernas
+				this.limbsCtrl = createDuckLimbsController(this.modelRoot);
+
 				this.renderOnce();
-				this.callbacks.onReady?.();
+				this.callbacks.onReady?.({ hasProceduralEyes: Boolean(this.eyesCtrl) });
 				if (!this.reducedMotion && this.visible) {
 					this.startLoop();
 				}
@@ -216,6 +245,16 @@ export class DuckThreeEngine {
 				// Falha silenciosa se GLB não carregar
 			}
 		);
+	}
+
+	public getEyeConfig(): EyeRigConfig | null {
+		return this.eyesCtrl ? { ...this.eyesCtrl.config } : null;
+	}
+
+	public setEyeConfig(partial: Partial<EyeRigConfig>): void {
+		if (!this.eyesCtrl) return;
+		this.eyesCtrl.setConfig(partial);
+		this.renderOnce();
 	}
 
 	private applyWorldDelta(rig: ObjectRig | undefined, pitchRad: number, yawRad: number, rollRad = 0): void {
@@ -229,43 +268,42 @@ export class DuckThreeEngine {
 		rig.obj.quaternion.copy(this.tmpLocalDelta).multiply(rig.restQuat);
 	}
 
-	private updateBlink(now: number): void {
+	private updateNativeBlink(now: number): void {
 		const { eyelidL, eyelidR } = this.bones;
-		if (!eyelidL && !eyelidR) return;
+		if (!eyelidL || !eyelidR) return;
 
-		let scaleFactor = 1;
+		let blinkFactor = 0;
 
 		if (this.blinkState === 'idle') {
 			if (now >= this.nextBlinkAt) {
 				this.blinkState = 'closing';
 				this.blinkPhaseStart = now;
-				if (!this.doubleBlinkPending) {
-					this.doubleBlinkPending = Math.random() < 0.2;
-				} else {
-					this.doubleBlinkPending = false;
-				}
+				this.doubleBlinkPending = !this.doubleBlinkPending && Math.random() < 0.2;
 			}
 		} else if (this.blinkState === 'closing') {
 			const p = Math.min(1, (now - this.blinkPhaseStart) / 70);
-			scaleFactor = 1 - p * 0.94;
+			blinkFactor = p;
 			if (p >= 1) {
 				this.blinkState = 'opening';
 				this.blinkPhaseStart = now;
 			}
 		} else if (this.blinkState === 'opening') {
 			const p = Math.min(1, (now - this.blinkPhaseStart) / 110);
-			scaleFactor = 0.06 + p * 0.94;
+			blinkFactor = 1 - p;
 			if (p >= 1) {
 				this.blinkState = 'idle';
-				scaleFactor = 1;
+				blinkFactor = 0;
 				this.nextBlinkAt = this.doubleBlinkPending
-					? now + 130
-					: now + 3200 + Math.random() * 2300;
+					? now + 120
+					: now + 3000 + Math.random() * 2500;
 			}
 		}
 
-		if (eyelidL) eyelidL.obj.scale.y = eyelidL.restScale.y * scaleFactor;
-		if (eyelidR) eyelidR.obj.scale.y = eyelidR.restScale.y * scaleFactor;
+		const openX = THREE.MathUtils.degToRad(-60);
+		const closedX = THREE.MathUtils.degToRad(15);
+		const rotX = THREE.MathUtils.lerp(openX, closedX, blinkFactor);
+		eyelidL.obj.rotation.x = rotX;
+		eyelidR.obj.rotation.x = rotX;
 	}
 
 	public setPointerTarget(nx: number, ny: number): void {
@@ -283,6 +321,8 @@ export class DuckThreeEngine {
 		this.actionActive = true;
 		this.actionStart = performance.now();
 		this.onActionComplete = onComplete ?? null;
+		this.limbsCtrl?.triggerConfirm();
+		this.eyesCtrl?.triggerBlink();
 		this.startLoop();
 	}
 
@@ -339,7 +379,9 @@ export class DuckThreeEngine {
 
 		// Idle suave após 1800ms sem pointermove
 		const t = now * 0.001;
-		const isIdle = !this.hasPointerMoved || now - this.lastPointerMove > 1800;
+		const elapsedSec = (now - this.startTime) * 0.001;
+		const idleSeconds = this.hasPointerMoved ? Math.max(0, (now - this.lastPointerMove) / 1000) : 999;
+		const isIdle = !this.hasPointerMoved || idleSeconds > 1.8;
 		const goalNx = isIdle ? Math.sin(t * 0.72) * 0.4 : this.targetNx;
 		const goalNy = isIdle ? Math.sin(t * 0.5) * 0.16 : this.targetNy;
 
@@ -360,25 +402,16 @@ export class DuckThreeEngine {
 		const yawRad = THREE.MathUtils.degToRad(yawDeg);
 		let pitchRad = THREE.MathUtils.degToRad(pitchDeg);
 
-		// Head tilt curioso (roll 5°..8° proporcional aos extremos horizontais)
+		// Head tilt curioso (roll ~6.5° proporcional aos extremos horizontais)
 		let headRollRad = -this.smoothNx * THREE.MathUtils.degToRad(6.5);
 
-		// Respiração composta (~0.35 Hz): Spine_1 + abertura sutil das asas (±2.5°)
-		const breathWave = Math.sin(t * Math.PI * 2 * 0.35);
-		const breathPitch = breathWave * 0.032;
-		const wingBreathRoll = (breathWave * 0.5 + 0.5) * THREE.MathUtils.degToRad(2.5);
-
-		// Follow-through elástico do tronco e asas atrás do giro horizontal (±7°)
+		// Respiração contínua (~0.35 Hz) e follow-through elástico do tronco (±7°)
+		const breathPitch = Math.sin(t * Math.PI * 2 * 0.35) * 0.032;
 		const bodyYawRad = THREE.MathUtils.degToRad(this.bodySmoothNx * 7.0);
 		this.applyWorldDelta(this.bones.spine1, breathPitch, bodyYawRad * 0.45, 0);
 		this.applyWorldDelta(this.bones.spine2, breathPitch * 0.4, bodyYawRad * 0.55, 0);
 
-		let leftWingPitch = 0;
-		let leftWingRoll = -wingBreathRoll + this.bodySmoothNx * 0.04;
-		let rightWingPitch = 0;
-		let rightWingRoll = wingBreathRoll + this.bodySmoothNx * 0.04;
-
-		// Gesto de "certinho" (~1.1s): duplo aceno afirmativo + asa direita erguida + leve head tilt
+		// Gesto de "certinho" (~1.05s): duplo aceno afirmativo da cabeça + leve head tilt
 		if (this.actionActive) {
 			const progress = (now - this.actionStart) / (this.ACTION_DURATION * 1000);
 			if (progress >= 1) {
@@ -388,35 +421,29 @@ export class DuckThreeEngine {
 				cb?.();
 			} else {
 				const envelope = Math.sin(progress * Math.PI);
-				// Duplo aceno afirmativo
 				pitchRad += Math.sin(progress * Math.PI * 4) * 0.16 * envelope;
-				// Leve inclinação curiosa de aprovação
 				headRollRad += 0.11 * envelope;
-				// Erguida confiante da asa direita
-				rightWingPitch += -0.42 * envelope;
-				rightWingRoll += envelope * (0.85 + Math.sin(progress * Math.PI * 3) * 0.16);
-				// Pequeno contrapeso da asa esquerda
-				leftWingRoll -= 0.14 * envelope;
 			}
 		}
-
-		this.applyWorldDelta(this.bones.leftLimb, leftWingPitch, bodyYawRad * 0.3, leftWingRoll);
-		this.applyWorldDelta(this.bones.rightLimb, rightWingPitch, bodyYawRad * 0.3, rightWingRoll);
 
 		// Head_0 (30%) + Head_1 (70% + tilt curioso)
 		this.applyWorldDelta(this.bones.head0, pitchRad * 0.3, yawRad * 0.3, 0);
 		this.applyWorldDelta(this.bones.head1, pitchRad * 0.7, yawRad * 0.7, headRollRad);
 
-		// Olhos opcionais plug-and-play (DuckEye_L / DuckEye_R: ±18° H, ±12° V)
-		if (this.bones.eyeL || this.bones.eyeR) {
+		// Atualiza matrizes do esqueleto antes de atualizar olhos/asas
+		// Asas e pernas (duckLimbsAnim.ts)
+		this.limbsCtrl?.update(dtSec, elapsedSec, idleSeconds, this.reducedMotion);
+
+		// Olhos: nós nativos (se existirem no GLB) ou olhos procedurais (duckEyesRig.ts)
+		if (this.hasNativeEyes) {
 			const eyeYaw = THREE.MathUtils.degToRad(this.eyeSmoothNx * 18);
 			const eyePitch = THREE.MathUtils.degToRad(this.eyeSmoothNy * 12);
 			this.applyWorldDelta(this.bones.eyeL, eyePitch, eyeYaw, 0);
 			this.applyWorldDelta(this.bones.eyeR, eyePitch, eyeYaw, 0);
+			this.updateNativeBlink(now);
+		} else {
+			this.eyesCtrl?.update(dtSec, goalNx, goalNy, this.reducedMotion);
 		}
-
-		// Pálpebras opcionais (piscar orgânico)
-		this.updateBlink(now);
 
 		// Iluminação reativa Obsidian
 		const leftBias = Math.max(0, -this.smoothNx);
@@ -443,6 +470,10 @@ export class DuckThreeEngine {
 		if (this.disposed) return;
 		this.disposed = true;
 		this.stopLoop();
+
+		this.eyesCtrl?.dispose();
+		this.eyesCtrl = null;
+		this.limbsCtrl = null;
 
 		if (this.modelRoot) {
 			this.modelRoot.traverse((obj) => {

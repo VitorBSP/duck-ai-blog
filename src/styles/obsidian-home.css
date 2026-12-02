@@ -453,6 +453,64 @@ body.obsidian-home {
 	color: #14b8a6;
 }
 
+.obs-eye-calibrator {
+	position: absolute;
+	bottom: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 25;
+	display: none;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem 0.65rem;
+	width: min(96%, 360px);
+	padding: 0.45rem 0.65rem;
+	border-radius: 10px;
+	border: 1px solid rgba(20, 184, 166, 0.35);
+	background: rgba(7, 9, 13, 0.92);
+	font-family: 'JetBrains Mono', monospace;
+	font-size: 0.62rem;
+	color: #9ca3af;
+}
+
+.obs-eye-calibrator.is-visible {
+	display: flex;
+}
+
+.obs-eye-slider-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.obs-eye-slider-item input[type='range'] {
+	width: 58px;
+	accent-color: #14b8a6;
+	cursor: pointer;
+}
+
+.obs-eye-slider-item strong {
+	color: #f3f4f6;
+	min-width: 34px;
+}
+
+.obs-eye-copy-btn {
+	border: 1px solid rgba(245, 158, 11, 0.45);
+	background: rgba(245, 158, 11, 0.14);
+	color: #f59e0b;
+	border-radius: 6px;
+	padding: 0.18rem 0.5rem;
+	font-family: 'JetBrains Mono', monospace;
+	font-size: 0.6rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.obs-eye-copy-btn:hover {
+	background: rgba(245, 158, 11, 0.25);
+}
+
 /* Floating Recommendation Card */
 .obs-pick-card {
 	position: absolute;

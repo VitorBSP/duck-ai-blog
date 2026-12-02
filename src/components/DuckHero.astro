@@ -101,11 +101,37 @@ const articlesJson = JSON.stringify(articles);
 					</svg>
 
 					<div id="hero-hud-readout" class="obs-hud-readout" aria-live="off">
-						<span>ENG: <strong>3D LIVE</strong></span>
+						<span>ENG: <strong id="hud-engine-label">3D LIVE</strong></span>
 						<span>FPS: <strong id="hud-fps">60</strong></span>
 						<span>θ: <strong id="hud-theta">0°</strong></span>
 						<span>YAW/PITCH: <strong id="hud-frame">0°/0°</strong></span>
 						<span>VEL: <strong id="hud-vel">0 px/s</strong></span>
+					</div>
+
+					<div id="hero-eye-calibrator" class="obs-eye-calibrator" aria-label="Calibração rápida dos olhos">
+						<label class="obs-eye-slider-item">
+							<span>eyeX</span>
+							<input id="eye-slider-x" type="range" min="0.02" max="0.18" step="0.002" value="0.082" />
+							<strong id="eye-val-x">0.082</strong>
+						</label>
+						<label class="obs-eye-slider-item">
+							<span>eyeY</span>
+							<input id="eye-slider-y" type="range" min="-0.06" max="0.14" step="0.002" value="0.035" />
+							<strong id="eye-val-y">0.035</strong>
+						</label>
+						<label class="obs-eye-slider-item">
+							<span>eyeZ</span>
+							<input id="eye-slider-z" type="range" min="0.05" max="0.25" step="0.002" value="0.145" />
+							<strong id="eye-val-z">0.145</strong>
+						</label>
+						<label class="obs-eye-slider-item">
+							<span>eyeR</span>
+							<input id="eye-slider-r" type="range" min="0.015" max="0.08" step="0.002" value="0.044" />
+							<strong id="eye-val-r">0.044</strong>
+						</label>
+						<button id="btn-copy-eye-cfg" type="button" class="obs-eye-copy-btn">
+							Copiar config
+						</button>
 					</div>
 				</div>
 
@@ -199,6 +225,17 @@ const articlesJson = JSON.stringify(articles);
 		const hudRay = document.getElementById('hud-gaze-ray');
 		const hudDot = document.getElementById('hud-gaze-dot');
 		const hudGaussian = document.getElementById('hud-gaussian-path');
+		const hudEngineLabel = document.getElementById('hud-engine-label');
+		const eyeCalibrator = document.getElementById('hero-eye-calibrator');
+		const eyeSliderX = document.getElementById('eye-slider-x') as HTMLInputElement | null;
+		const eyeSliderY = document.getElementById('eye-slider-y') as HTMLInputElement | null;
+		const eyeSliderZ = document.getElementById('eye-slider-z') as HTMLInputElement | null;
+		const eyeSliderR = document.getElementById('eye-slider-r') as HTMLInputElement | null;
+		const eyeValX = document.getElementById('eye-val-x');
+		const eyeValY = document.getElementById('eye-val-y');
+		const eyeValZ = document.getElementById('eye-val-z');
+		const eyeValR = document.getElementById('eye-val-r');
+		const btnCopyEyeCfg = document.getElementById('btn-copy-eye-cfg') as HTMLButtonElement | null;
 
 		const btnChoose = document.getElementById('btn-duck-choose') as HTMLButtonElement | null;
 		const pickCard = document.getElementById('duck-pick-card');
@@ -216,8 +253,12 @@ const articlesJson = JSON.stringify(articles);
 
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+		const isMcpModel = new URLSearchParams(window.location.search).get('model') === 'mcp';
+		const modelUrl = isMcpModel ? '/models/duck-rigged-mcp.glb' : '/models/duck-rigged.glb';
+		if (hudEngineLabel) hudEngineLabel.textContent = isMcpModel ? '3D MCP' : '3D LIVE';
 
 		let threeEngine: DuckThreeEngine | null = null;
+		let hasProceduralEyes = false;
 		let width = 0;
 		let height = 0;
 		let cachedRect = { left: 0, top: 0, width: 390, height: 360 };
@@ -295,9 +336,63 @@ const articlesJson = JSON.stringify(articles);
 			if (hudNavDot) hudNavDot.classList.toggle('is-active', active);
 			hudSvg?.classList.toggle('is-visible', active);
 			hudReadout?.classList.toggle('is-visible', active);
+			eyeCalibrator?.classList.toggle('is-visible', active && hasProceduralEyes);
 		}
 
+		setHud(false);
 		hudNavBtn?.addEventListener('click', () => setHud(!hudActive));
+
+		function syncEyeCalibratorUI() {
+			const cfg = threeEngine?.getEyeConfig();
+			if (!cfg) return;
+			if (eyeSliderX) eyeSliderX.value = cfg.offsetX.toFixed(3);
+			if (eyeSliderY) eyeSliderY.value = cfg.offsetY.toFixed(3);
+			if (eyeSliderZ) eyeSliderZ.value = cfg.offsetZ.toFixed(3);
+			if (eyeSliderR) eyeSliderR.value = cfg.eyeRadius.toFixed(3);
+			if (eyeValX) eyeValX.textContent = cfg.offsetX.toFixed(3);
+			if (eyeValY) eyeValY.textContent = cfg.offsetY.toFixed(3);
+			if (eyeValZ) eyeValZ.textContent = cfg.offsetZ.toFixed(3);
+			if (eyeValR) eyeValR.textContent = cfg.eyeRadius.toFixed(3);
+		}
+
+		const bindEyeSlider = (
+			slider: HTMLInputElement | null,
+			valEl: HTMLElement | null,
+			key: 'offsetX' | 'offsetY' | 'offsetZ' | 'eyeRadius'
+		) => {
+			slider?.addEventListener('input', () => {
+				const num = Number.parseFloat(slider.value);
+				if (Number.isNaN(num)) return;
+				if (valEl) valEl.textContent = num.toFixed(3);
+				threeEngine?.setEyeConfig({ [key]: num });
+			});
+		};
+
+		bindEyeSlider(eyeSliderX, eyeValX, 'offsetX');
+		bindEyeSlider(eyeSliderY, eyeValY, 'offsetY');
+		bindEyeSlider(eyeSliderZ, eyeValZ, 'offsetZ');
+		bindEyeSlider(eyeSliderR, eyeValR, 'eyeRadius');
+
+		btnCopyEyeCfg?.addEventListener('click', () => {
+			const cfg = threeEngine?.getEyeConfig();
+			if (!cfg) return;
+			const snippet = JSON.stringify(
+				{
+					offsetX: Number(cfg.offsetX.toFixed(3)),
+					offsetY: Number(cfg.offsetY.toFixed(3)),
+					offsetZ: Number(cfg.offsetZ.toFixed(3)),
+					eyeRadius: Number(cfg.eyeRadius.toFixed(3)),
+				},
+				null,
+				2
+			);
+			navigator.clipboard?.writeText(snippet).then(() => {
+				btnCopyEyeCfg.textContent = 'Copiado!';
+				setTimeout(() => {
+					btnCopyEyeCfg.textContent = 'Copiar config';
+				}, 1400);
+			});
+		});
 
 		function updateSplitTypography(nx: number) {
 			if (!wordLeft || !wordRight) return;
@@ -647,7 +742,10 @@ const articlesJson = JSON.stringify(articles);
 				height || 360,
 				reducedMotion,
 				{
-					onReady: () => {
+					onReady: ({ hasProceduralEyes: usesProcedural }) => {
+						hasProceduralEyes = usesProcedural;
+						syncEyeCalibratorUI();
+						eyeCalibrator?.classList.toggle('is-visible', hudActive && hasProceduralEyes);
 						canvas3D.classList.add('is-ready');
 						posterImg?.classList.add('is-hidden');
 					},
@@ -660,7 +758,8 @@ const articlesJson = JSON.stringify(articles);
 							cursorVelocity
 						);
 					},
-				}
+				},
+				modelUrl
 			);
 			threeEngine.setVisible(inViewport);
 			if (hasMouseMoved) {
