@@ -95,7 +95,7 @@ body.obsidian-home {
 	transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.hud-nav-dot.is-on {
+.hud-nav-dot.is-active {
 	background: #14b8a6;
 	box-shadow: 0 0 10px rgba(20, 184, 166, 0.8);
 }

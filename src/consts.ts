@@ -10,7 +10,7 @@ export const GITHUB_URL = 'https://github.com/vitorbsp';
 // URL do formulário da Brevo / MailerLite (Fase 1 — substituir pelo endpoint real no Passo 4)
 export const NEWSLETTER_ACTION_URL = '';
 
-export type ProjectKey = 'blog-central' | 'ainda-da' | 'radar-eleitoral';
+export type ProjectKey = 'blog-central' | 'ainda-da' | 'viajador' | 'radar-eleitoral';
 
 export interface ProjectMeta {
 	id: ProjectKey;
@@ -19,7 +19,7 @@ export interface ProjectMeta {
 	tagline: string;
 	description: string;
 	url: string;
-	status: 'Ativo · Fase 1' | 'Hub Editorial';
+	status: 'Ativo · Fase 1' | 'Ativo · PWA' | 'Hub Editorial';
 	focus: string;
 }
 
@@ -45,6 +45,17 @@ export const PHASE1_PROJECTS: Record<ProjectKey, ProjectMeta> = {
 		url: 'https://vitorbsp.github.io/aindada/',
 		status: 'Ativo · Fase 1',
 		focus: 'Probabilidades & Futebol',
+	},
+	viajador: {
+		id: 'viajador',
+		name: 'Viajador',
+		shortLabel: 'Viajador',
+		tagline: 'Guia de bolso offline-first para viagens',
+		description:
+			'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline pensados para funcionar sem depender de sinal.',
+		url: 'https://vitorbsp.github.io/viajador/',
+		status: 'Ativo · PWA',
+		focus: 'Turismo & PWA Offline',
 	},
 	'radar-eleitoral': {
 		id: 'radar-eleitoral',
@@ -78,13 +89,6 @@ export const PHASE2_ROADMAP: RoadmapProject[] = [
 		niche: 'Educação & Concursos',
 		stage: 'Fase 2 · Recorrência & SEO',
 		summary: 'Planejamento inteligente de revisões e mapeamento de editais com foco em retenção.',
-	},
-	{
-		name: 'Viajador',
-		niche: 'Turismo & Experiência de Viagem',
-		stage: 'Fase 2 · Conteúdo orgânico & Afiliados',
-		summary:
-			'Experiência completa de viagem no celular: roteiros inteligentes, idiomas e cultura local, GuIA turístico por IA, álbum de lugares e quiz offline.',
 	},
 	{
 		name: 'Paulo Transportes',

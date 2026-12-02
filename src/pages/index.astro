@@ -7,7 +7,7 @@ import NewsletterBox from '../components/NewsletterBox.astro';
 import ProjectBadge from '../components/ProjectBadge.astro';
 import UnderConstruction from '../components/UnderConstruction.astro';
 import MainLayout from '../layouts/MainLayout.astro';
-import { PHASE1_PROJECTS, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { PHASE1_PROJECTS, SITE_DESCRIPTION, SITE_TITLE, buildUtmUrl } from '../consts';
 import '../styles/obsidian-home.css';
 
 const posts = (await getCollection('blog'))
@@ -33,16 +33,16 @@ const featuredProjects = [
 		accent: 'amber',
 		description: PHASE1_PROJECTS['ainda-da'].description,
 		meta: '100.000 SIMS / RODADA',
-		url: PHASE1_PROJECTS['ainda-da'].url,
+		url: buildUtmUrl(PHASE1_PROJECTS['ainda-da'].url, 'portfolio_ainda-da', 'home_featured'),
 	},
 	{
-		name: 'Viajador',
+		name: PHASE1_PROJECTS['viajador'].name,
 		kicker: 'OFFLINE-FIRST · PWA',
 		badge: 'PWA',
 		accent: 'teal',
-		description: 'Roteiros inteligentes, idiomas na rua e GuIA de bolso offline pensados para funcionar sem depender de sinal.',
+		description: PHASE1_PROJECTS['viajador'].description,
 		meta: 'GUIA DE BOLSO',
-		url: 'https://vitorbsp.github.io/viajador/',
+		url: buildUtmUrl(PHASE1_PROJECTS['viajador'].url, 'portfolio_viajador', 'home_featured'),
 	},
 	{
 		name: PHASE1_PROJECTS['radar-eleitoral'].name,
@@ -51,7 +51,7 @@ const featuredProjects = [
 		accent: 'teal',
 		description: PHASE1_PROJECTS['radar-eleitoral'].description,
 		meta: 'CUSTO ZERO · ZERO VIÉS',
-		url: PHASE1_PROJECTS['radar-eleitoral'].url,
+		url: buildUtmUrl(PHASE1_PROJECTS['radar-eleitoral'].url, 'portfolio_radar-eleitoral', 'home_featured'),
 	},
 ];
 ---
