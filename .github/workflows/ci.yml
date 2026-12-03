@@ -22,8 +22,29 @@ jobs:
           node-version: "22"
           cache: npm
 
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Instalar dependências
         run: npm ci
+
+      - name: Validar regra editorial (zero travessão e clichês)
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          files = sorted(Path("src/content/blog").glob("*.mdx"))
+          failed = False
+          for f in files:
+              res = subprocess.run([sys.executable, "scripts/editorial_lint.py", str(f)], check=False)
+              if res.returncode != 0:
+                  failed = True
+          if failed:
+              sys.exit(1)
+          print(f"[OK] editorial_lint aprovado em {len(files)} artigo(s).")
+          PY
 
       - name: Validar tipos, Zod Content Schema e build de produção
         run: npm run build
