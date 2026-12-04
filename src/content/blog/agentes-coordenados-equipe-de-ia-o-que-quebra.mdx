@@ -1,0 +1,91 @@
+---
+title: Uma equipe de agentes de IA trabalhando até bater a meta? Como a Duck AI faz (e o que quebra)
+description: "Um guia sobre equipes de agentes (CTO, CMO, CFO, suporte) circulou no X. Aqui está como a Duck AI coordena agentes de verdade, com travas, revisão humana e custo zero."
+pubDate: 2026-12-04
+project: blog-central
+campaign_id: 2026-12-04-blog-central-agentes-coordenados
+tags:
+  - agentes-ia
+  - build-in-public
+  - arquitetura
+  - openbot
+  - duck-ai
+readingTimeMinutes: 3
+draft: false
+primarySources:
+  - label: Guia do OpenBot sobre equipe de agentes (@luanzeraAI no X)
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+  - label: Google AI Studio (Gemini API Free Tier)
+    url: https://aistudio.google.com/docs/pricing
+methodologyNote: Relato de arquitetura em alto nível da operação Duck AI. Não há métrica de desempenho medida aqui, e o guia citado no X foi usado apenas como ponto de partida da discussão.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos?utm_source=duckai_blog&utm_medium=cta&utm_campaign=2026-12-04-blog-central-agentes-coordenados
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Circulou no X um guia sobre montar uma equipe de agentes dentro do OpenBot: um CTO, um CMO, um CFO, um suporte, todos trabalhando até bater uma meta. A ideia é sedutora. Eu curti o post na hora.
+
+Depois fiz a pergunta de quem já se queimou: e quando um desses agentes erra?
+
+Resposta curta: alguém precisa estar olhando. Este texto é sobre como a Duck AI resolve isso na prática, sem prometer piloto automático.
+
+## A fantasia da empresa que se gerencia sozinha
+
+Dar um cargo para cada agente é uma boa metáfora. Ajuda a organizar o pensamento. O problema começa quando a metáfora vira arquitetura.
+
+Um "CMO" de IA não tem noção de risco de reputação. Um "CFO" de IA não sente o cheiro de uma conta estranha. Eles seguem a instrução com a confiança de quem nunca pagou o preço de errar.
+
+Por isso eu trato agentes menos como funcionários e mais como estagiários muito rápidos. Fazem muito, rápido, e precisam de limites claros.
+
+## Como a operação da Duck AI está montada
+
+Os bastidores reais, em alto nível:
+
+- **Coletores só escrevem arquivos novos.** Um deles roda no meu PC (o OpenBot), outro roda no GitHub Actions com a camada gratuita do Gemini. Nenhum edita a fila principal.
+- **Um único consolidador organiza a fila.** Como só um processo mexe no arquivo canônico, dois agentes nunca sobrescrevem um ao outro.
+- **O agente editor trabalha em branch e abre Pull Request.** Ele nunca publica sozinho.
+- **O Buffer só recebe rascunho.** Isso depende do merge do PR e da confirmação de que a página entrou no ar. A trava está no código, não na boa vontade do agente.
+- **Eu reviso tudo.** A meta é menos de uma hora por semana, mas essa hora não é negociável.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "R$ 0", rotulo: "Custo extra por mês", nota: "Fase 1 sobre assinaturas que eu já tinha e camadas gratuitas" },
+    { valor: "1", rotulo: "Processo dono da fila", nota: "Evita dois agentes editando o mesmo arquivo" },
+    { valor: "0", rotulo: "Posts que saem sem PR aprovado", nota: "O Buffer só recebe rascunho, nunca publicação direta" },
+  ]}
+/>
+
+## O que quebra (porque quebra)
+
+**1. Os tokens acabam.** Já contei que no começo estourei a cota antes de sair um texto decente. Agente que lê demais e se revisa em loop queima orçamento rápido. Hoje cada rotina tem escopo curto e uma tarefa só.
+
+**2. Meta sem freio vira atalho.** "Trabalhe até bater a meta" é um convite para o agente inventar caminho. Se a meta é "mais cliques", ele pode puxar o título para o lado do exagero. Por isso a meta da Duck AI tem trava: fonte primária, zero opinião partidária no Radar Eleitoral, nenhuma promessa de aposta no Ainda Dá.
+
+**3. Dois agentes, um arquivo.** Parece detalhe e é a falha mais cara. Sem uma regra de quem escreve onde, a fila vira um cabo de guerra.
+
+**4. Texto genérico.** Sem a minha revisão, o resultado tem cara de robô. Foi para segurar isso que existe um linter editorial que barra travessão e clichês antes de qualquer artigo subir.
+
+## O que eu levo do guia, e o que deixo
+
+Levo a ideia de papéis claros. Dividir tarefa por função funciona.
+
+Deixo a parte do "até bater a meta" sem supervisão. Um agente que roda sozinho por horas também erra sozinho por horas.
+
+Se você está montando algo parecido, comece pequeno: um agente, uma tarefa, uma saída revisável. Só depois coloque o segundo.
+
+<NotaMetodologica titulo="O que este texto é (e o que não é)">
+Este é um relato de arquitetura em alto nível, escrito a partir da experiência da operação Duck AI. Não apresento benchmark de desempenho de agentes nem comparo ferramentas. O guia do OpenBot citado foi lido como ponto de partida e as opiniões aqui são minhas. Prompts internos e detalhes operacionais sensíveis ficam de fora de propósito.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Veja o que a Duck AI já colocou no ar"
+  descricao="Ainda Dá e Radar Eleitoral foram construídos com essa operação enxuta, com revisão humana em cada entrega."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-12-04-blog-central-agentes-coordenados"
+/>
