@@ -1,0 +1,85 @@
+---
+title: "18% de permanência é pouco? A conta dos pontos que já ficaram pelo caminho"
+description: "Grêmio com 18% e Inter com 47% de permanência na manchete do ge: veja como jogos restantes e pontos perdidos definem a chance de um time escapar do Z4."
+pubDate: 2026-12-07
+project: "ainda-da"
+campaign_id: "2026-12-07-ainda-da-pontos-perdidos-permanencia"
+tags: ["ainda-da", "probabilidades", "rebaixamento", "monte-carlo", "brasileirao"]
+readingTimeMinutes: 5
+primarySources:
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "ge: Chances de permanência do Grêmio caem para 18%, e do Inter a 47% (03/12/2026)"
+    url: "https://ge.globo.com/futebol/brasileirao-serie-a/"
+  - label: "Tabela oficial e regulamento (CBF)"
+    url: "https://www.cbf.com.br/"
+methodologyNote: "Os percentuais de Grêmio (18%) e Inter (47%) vêm da manchete do ge de 03/12/2026 e dependem do modelo usado pelo veículo. Os exemplos com 3 e 2 jogos restantes são contas ilustrativas, com probabilidades inventadas para fins didáticos, e não previsões. Probabilidades descrevem incerteza e não são recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Em 3 de dezembro, o ge publicou uma manchete que cabe numa frase só: as chances de permanência do **Grêmio** caíram para **18%**, as do **Inter** foram a **47%**, e o Corinthians "se complica".
+
+Dois números tão diferentes para clubes tão parecidos em tradição. E uma pergunta que todo torcedor em perigo repete: ainda dá para salvar?
+
+O desfecho de cada clube está na tabela oficial da [CBF](https://www.cbf.com.br/). Aqui o interesse é outro: entender de onde saem números como 18% e 47%.
+
+## O que 18% quer dizer de verdade
+
+Um modelo de probabilidade sorteia o resto do campeonato muitas vezes. Em cada sorteio, cada jogo restante vira vitória, empate ou derrota, a tabela é recalculada e se anota se o time ficou fora do Z4.
+
+Dizer que o Grêmio tinha **18%** de permanência é dizer que, a cada 100 futuros simulados, ele escapava em cerca de 18. Nos outros 82, a conta fechava com ele dentro da zona.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "18%", rotulo: "Permanência do Grêmio", nota: "Manchete do ge em 03/12/2026" },
+    { valor: "47%", rotulo: "Permanência do Inter", nota: "Quase uma moeda, mas ainda abaixo de 50%" },
+    { valor: "100.000", rotulo: "Simulações por atualização no Ainda Dá", nota: "Mais sorteios deixam o número mais estável" },
+  ]}
+/>
+
+Repare no 47%. Parece "meio a meio", mas fica abaixo de metade. O time estava, em média, mais perto de cair do que de ficar.
+
+## Menos jogos, menos caminhos
+
+Para ver por que o número encolhe tanto na reta final, vale uma conta simples, com valores inventados só para ilustrar. Suponha que um time vença cada jogo com **40%** de chance e que ele precise de pelo menos duas vitórias nos três jogos que restam.
+
+* Com **3 jogos** pela frente, a chance de ao menos 2 vitórias é de 3 × 0,4² × 0,6 + 0,4³ = **35,2%**.
+* Com **2 jogos** pela frente e precisando vencer os dois, cai para 0,4² = **16%**.
+
+O time é o mesmo e a qualidade também. Só sumiu uma rodada. Cada jogo que passa tira um caminho de recuperação, e é por isso que a probabilidade de quem precisa de milagre murcha tão rápido no fim.
+
+## Pontos perdidos viram exigência
+
+O outro lado da conta é o que já ficou para trás. Cada ponto que escapou antes aumenta o que o time precisa fazer nas rodadas finais.
+
+Imagine que o time precise de 4 pontos em 3 jogos. Perder mais um ponto no jogo seguinte muda a exigência para 4 pontos em 2 jogos, o que na prática pede duas vitórias ou uma vitória e um empate. O mesmo ponto perdido tira muito mais probabilidade quando sobram poucos jogos.
+
+Por isso uma chance de 47% não "cai um pouco" com um empate ruim: ela pode despencar. E os rivais entram na mesma conta, já que um resultado do Grêmio muda a chance do Inter sem o Inter jogar.
+
+## Probabilidade baixa não é sentença
+
+Os 18% do Grêmio também dizem outra coisa: em cerca de 1 a cada 5 a 6 futuros simulados, o time se salvava. Não é um número que se ignora. É um número que pede um conjunto de resultados favoráveis ao mesmo tempo.
+
+Já os 47% do Inter mostram que mesmo perto de 50% o time ainda dependia de combinações. A matemática mede a altura da montanha. Quem sobe é o jogo.
+
+<NotaMetodologica titulo="Nota Metodológica" projeto="Ainda Dá">
+  Os percentuais de Grêmio e Inter citados vêm da manchete do ge de 03/12/2026, que segue o modelo do próprio veículo. Modelos diferentes usam premissas próprias de força dos times e mando de campo, então dois sites podem mostrar números distintos para o mesmo clube. As contas com 3 e 2 jogos restantes usam probabilidades hipotéticas e servem apenas para ilustrar o raciocínio. Nada aqui é recomendação de aposta.
+</NotaMetodologica>
+
+## Teste a conta no simulador
+
+Em vez de só olhar o número parado, mexa nas peças. No **Ainda Dá**, você fixa os placares das rodadas e vê na hora quanto cada resultado empurra o seu time para cima ou para baixo na tabela.
+
+<CaixaCTA
+  campaignId="2026-12-07-ainda-da-pontos-perdidos-permanencia"
+  titulo="Teste o seu time no simulador"
+  descricao="Fixe resultados no Ainda Dá e veja quanto mudam as probabilidades de cada clube."
+  rotuloBotao="Simular no Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+/>
