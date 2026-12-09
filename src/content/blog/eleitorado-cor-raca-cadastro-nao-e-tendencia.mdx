@@ -1,0 +1,94 @@
+---
+title: "20,5 milhões de eleitores pretos e pardos: o que o salto no cadastro do TSE mostra (e o que não mostra)"
+description: "O número de eleitores pretos e pardos dobrou no cadastro do TSE. Parte da explicação está no preenchimento do campo cor ou raça, não só na população. Entenda a diferença."
+pubDate: 2026-12-09
+project: "radar-eleitoral"
+campaign_id: "2026-12-09-radar-eleitoral-cor-raca-cadastro"
+tags: ["radar-eleitoral", "perfil-do-eleitorado", "dados-abertos", "estatistica", "metodologia"]
+readingTimeMinutes: 4
+primarySources:
+  - label: "TSE: Eleições 2026 em números, 158,7 milhões de eleitores aptos"
+    url: "https://www.tse.jus.br/comunicacao/noticias/2026/Outubro/eleicoes-2026-em-numeros-158-7-milhoes-de-eleitores-estao-aptos-a-votar"
+  - label: "TSE: Mulheres têm maior participação proporcional nas Eleições 2026"
+    url: "https://www.tse.jus.br/comunicacao/noticias/2026/Novembro/mulheres-tem-maior-participacao-proporcional-nas-eleicoes-2026"
+  - label: "Portal de Dados Abertos do TSE (perfil do eleitorado)"
+    url: "https://dadosabertos.tse.jus.br/"
+  - label: "Radar Eleitoral (plataforma de modelagem e dados)"
+    url: "https://radar-eleitoral-web-one.vercel.app/"
+methodologyNote: "Texto técnico, educativo e apartidário. Os números vêm de comunicados e bases oficiais do TSE. Nenhuma estimativa própria foi criada para este artigo, e a comparação com 2024 segue a base definida pelo próprio tribunal."
+ctaLabel: "Explorar dados e modelos no Radar Eleitoral"
+ctaUrl: "https://radar-eleitoral-web-one.vercel.app/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+A manchete é simples: o cadastro do TSE tem hoje **20,5 milhões de eleitores aptos que se declaram pretos ou pardos**, o maior número já registrado. Mais que o dobro de antes.
+
+Pergunta direta: isso quer dizer que a população negra do eleitorado dobrou? Resposta curta: não. E entender por quê é um dos melhores exercícios de leitura de dados que existem.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "158,7 milhões", rotulo: "Eleitores aptos em 2026", nota: "158.745.463 segundo o TSE" },
+    { valor: "20,5 milhões", rotulo: "Pretos e pardos declarados", nota: "16.945.954 pardos e 3.586.952 pretos" },
+    { valor: "79,38%", rotulo: "Sem cor ou raça informada", nota: "Eram 89,82% na comparação de 2024" },
+  ]}
+/>
+
+## O número que mudou e o campo que ficou vazio
+
+Segundo o [TSE](https://www.tse.jus.br/comunicacao/noticias/2026/Outubro/eleicoes-2026-em-numeros-158-7-milhoes-de-eleitores-estao-aptos-a-votar), o eleitorado pardo passou de 8.503.206 para 16.945.954 pessoas. O preto, de 1.808.529 para 3.586.952. Os brancos declarados também subiram: de 5.292.130 para 11.691.204.
+
+Repare nesse detalhe. **Todas as categorias cresceram.** Quando tudo sobe junto, desconfie de uma causa comum, e não de várias coincidências.
+
+A causa está na outra ponta da tabela. O grupo "não informado" caiu de 140.038.765 pessoas (89,82%) para 126.004.656 (79,38%). Ou seja, mais gente passou a preencher o campo de cor ou raça no cadastro. As categorias preenchidas inflaram porque o balde dos "não informados" esvaziou.
+
+Pense num álbum de figurinhas. Se o número de figurinhas coladas dobra, pode ser que você tenha comprado muito mais pacotes (ou seja, o preenchimento avançou). Não significa que o álbum ganhou páginas.
+
+## Por que a comparação é com 2024
+
+Uma nota de rodapé que muda tudo: segundo o TSE, esse dado só passou a ter base comparável a partir das Eleições Gerais de 2022. Por isso a comparação oficial do eleitorado apto usa as Eleições Municipais de 2024 como referência, e não 2022.
+
+Quem compara 2026 com qualquer outra eleição sem checar a base está comparando coisas diferentes. É um erro fácil de cometer, e é exatamente o tipo de armadilha que o Radar Eleitoral tenta deixar explícita em cada recorte.
+
+## O que o dado permite concluir
+
+Três leituras são seguras com o que o TSE publicou:
+
+1. **O cadastro está mais completo.** A fatia sem informação de cor ou raça caiu cerca de 10,4 pontos percentuais.
+2. **Em números absolutos, há mais eleitores declarados em cada categoria.** Isso descreve o cadastro, não necessariamente a sociedade.
+3. **Ainda assim, quase oito em cada dez eleitores seguem sem essa informação.** Qualquer percentual por cor ou raça fala só de quem se declarou.
+
+## O que o dado não permite concluir
+
+* **Não dá para dizer que o eleitorado "ficou mais" de um grupo.** Para isso, seria preciso saber se quem passou a declarar se parece com quem já tinha declarado antes. Não sabemos.
+* **Não dá para usar o cadastro como retrato da população.** Para composição populacional, a referência é o [IBGE](https://www.ibge.gov.br/), com metodologia própria de coleta.
+* **Não dá para tratar o recorte como se tivesse margem de erro de pesquisa.** O cadastro é um registro administrativo, não uma amostra. O problema dele é viés de preenchimento, e não erro amostral.
+
+## Por que isso importa para quem pondera pesquisas
+
+Institutos costumam ajustar (ponderar) suas amostras para que fiquem parecidas com o eleitorado em sexo, idade, escolaridade e, às vezes, cor ou raça. Se a referência usada para esse ajuste é um cadastro com quase 80% de lacuna, o peso de cada grupo pode estar sendo calibrado numa base incompleta.
+
+Isso não invalida nenhuma pesquisa. Só é um bom motivo para olhar a nota metodológica do instituto e perguntar qual base foi usada como alvo da ponderação, e de que ano.
+
+## Para quem quer ver a conta
+
+A variação do grupo sem informação é de 79,38% menos 89,82%, ou seja, queda de 10,44 pontos percentuais. A soma de pardos e pretos é 16.945.954 mais 3.586.952, igual a 20.532.906. E 126.004.656 dividido por 158.745.463 dá os 79,38% citados.
+
+Para refazer qualquer recorte por conta própria, os arquivos de perfil do eleitorado estão no [Portal de Dados Abertos do TSE](https://dadosabertos.tse.jus.br/). A regra de ouro é sempre guardar a data de referência do arquivo, porque o cadastro muda toda semana.
+
+<NotaMetodologica titulo="Nota Metodológica e Fontes Primárias" projeto="Radar Eleitoral">
+  Este artigo usa exclusivamente números divulgados pelo <strong>TSE</strong> (comunicados oficiais e Portal de Dados Abertos). Separamos <strong>dado observado</strong> (contagens do cadastro) de <strong>interpretação</strong>. Nenhuma estimativa de modelo foi produzida aqui. Limitação principal: cerca de 79,4% do eleitorado apto não tem cor ou raça informada, então as categorias preenchidas não representam todo o eleitorado. A comparação com 2024 segue a base definida pelo TSE. Revisão humana obrigatória antes da publicação.
+</NotaMetodologica>
+
+Nos próximos textos da editoria, quero mostrar como reproduzir esse recorte direto dos microdados, com a data de referência de cada arquivo registrada.
+
+<CaixaCTA
+  titulo="Explore os painéis e modelos do Radar Eleitoral"
+  descricao="Consulte visualizações construídas sobre dados públicos oficiais e acompanhe a metodologia aberta do projeto."
+  rotuloBotao="Acessar o Radar Eleitoral"
+  url="https://radar-eleitoral-web-one.vercel.app/"
+  campaignId="2026-12-09-radar-eleitoral-cor-raca-cadastro"
+/>
