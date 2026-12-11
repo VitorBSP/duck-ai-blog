@@ -1,0 +1,82 @@
+---
+title: Equipe de agentes de IA que trabalha por meta (e o que quebra)
+description: "Como a Duck AI divide agentes em papéis com uma meta clara, quais travas
+  humanas ficam no caminho e onde essa arquitetura costuma quebrar."
+pubDate: 2026-12-11
+project: blog-central
+campaign_id: 2026-12-11-blog-central-equipe-de-agentes-que-quebra
+tags:
+  - agentes-ia
+  - build-in-public
+  - arquitetura
+  - automacao
+readingTimeMinutes: 3
+draft: false
+primarySources:
+  - label: Publicação original sobre equipe de agentes no OpenBot (X, @luanzeraAI)
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+methodologyNote: Relato de arquitetura própria da Duck AI em alto nível, sem
+  prompts internos. A publicação citada serviu de inspiração para a pauta e não
+  é reproduzida aqui.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Dá para montar uma equipe de agentes de IA (com um "CTO", um "CMO", um "CFO" e até suporte) e deixar todo mundo trabalhando até bater uma meta? Resposta curta: dá, mas o que decide se funciona é o desenho dos limites, não a quantidade de agentes.
+
+Vi circular no X uma ideia nesse formato, com a equipe de agentes rodando no OpenBot até cumprir um objetivo. Me fez olhar para o que eu já faço na Duck AI, que é uma versão bem mais modesta (e bem mais travada) da mesma lógica.
+
+## Papéis pequenos, meta clara
+
+Na Duck AI cada agente tem um papel estreito, quase como um estagiário com uma tarefa só:
+
+- **Olheiro:** lê fontes e grava achados em arquivos novos, sem editar nada existente.
+- **Consolidador:** é o único que mexe na fila de pautas.
+- **Editor:** pega uma pauta por vez e escreve o artigo.
+- **Growth:** olha métricas e sugere experimentos, sem publicar nada.
+
+A meta de cada um cabe numa frase. "Escrever um artigo por pauta" é verificável. "Fazer a marca crescer" não é, e é aí que agente sem rédea começa a inventar trabalho.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "4", rotulo: "Papéis de agente", nota: "Olheiro, consolidador, editor e growth" },
+    { valor: "1", rotulo: "Escritor da fila", nota: "Só o consolidador altera a fila canônica" },
+    { valor: "100%", rotulo: "Revisão humana", nota: "Nada vai ao ar sem Pull Request aprovado por mim" },
+  ]}
+/>
+
+## O que quebra (de verdade)
+
+Três coisas já me deram dor de cabeça, e aparecem em qualquer equipe de agentes:
+
+1. **Dois agentes escrevendo no mesmo arquivo.** Um sobrescreve o outro e ninguém percebe. A saída foi cada coletor gravar arquivos novos e só um processo consolidar.
+2. **Loop sem freio.** Agente revisando o próprio trabalho em ciclos seguidos queima cota e entrega texto genérico. (Foi o dia em que meus tokens estouraram.)
+3. **Meta sem critério de parada.** "Trabalhe até bater a meta" precisa de um teto de tentativas e de alguém humano no meio, senão o agente vira um pênalti batido infinitas vezes até entrar.
+
+## A trava que mais importa
+
+A decisão mais útil que tomei foi separar quem escreve de quem publica. O agente editor abre um Pull Request. Só depois do meu merge e da confirmação de que o site está no ar é que o rascunho do post sai para o Buffer, e sempre como rascunho. Autonomia para produzir, nenhuma para publicar sozinho.
+
+<NotaMetodologica titulo="Sobre este texto">
+  Descrevo a arquitetura em alto nível, sem prompts internos. A publicação do X
+  citada nas fontes inspirou a pauta, mas aqui falo só do que eu mesmo opero.
+  Os números dos indicadores acima são a contagem de papéis e travas da minha operação atual.
+</NotaMetodologica>
+
+## O que eu levaria para a sua equipe de agentes
+
+Defina uma meta mensurável por agente. Dê a cada um permissão de escrita só onde precisa. Coloque um teto de tentativas. E deixe um humano na porta de saída. Se quiser acompanhar os experimentos, os bastidores ficam por aqui.
+
+<CaixaCTA
+  titulo="Veja o que a Duck AI está construindo"
+  descricao="Conheça os projetos ativos e acompanhe os bastidores de cada um."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-12-11-blog-central-equipe-de-agentes-que-quebra"
+/>
