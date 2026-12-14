@@ -1,0 +1,80 @@
+---
+title: "O que significa 18% de chance de permanência (e por que 47% não é um cara ou coroa)"
+description: "Grêmio com 18% e Inter com 47% de chance de permanência. Aprenda a ler esses números sem pânico e sem falsa esperança, com exemplos simples de probabilidade."
+pubDate: 2026-12-14
+project: "ainda-da"
+campaign_id: "2026-12-14-ainda-da-18-por-cento-permanencia"
+tags: ["ainda-da", "probabilidades", "rebaixamento", "brasileirao"]
+readingTimeMinutes: 4
+primarySources:
+  - label: "ge: Chances de permanência do Grêmio caem para 18%, e do Inter a 47%; Corinthians se complica (03/12/2026)"
+    url: "https://news.google.com/rss/articles/CBMi7gFBVV95cUxQcmd6azI4VllRcG10bGx0eVZ0aGg3Z1laQm1WNUpWeVlLZlU5UXlKNXZ5TWF5NjFSVU1hUmJXbTdnMEdpaHN0S2pDRUhCTFIwbGdUVk5rTHREaGFQMGc4dkNRamRkemljM2VsNlpFOUw2b1M5c2NYU1NnelJHNkI5b3RsR1VZRHNtZllRYWJQSWNUSTNBVUtDREpORVdiRWFKRko3NXc4bjhxUTI3S0JBaFdFTEpYR0prMHRNODVGTEptY09la0htcUk1YUZDU2pDSTZhUHFPZnR1YWRrOWxMRW16YVZyUlVvWldFLWNR0gH8AUFVX3lxTE9VaTBlYVJyaHQwU19hLVMwWDNTcDc0Z0drUkR6NGNKRktnczVSYlBIclpSbzVUeklQVmZrbElZSE9rOVhFSkx1TWxEUGxnUU9nUmpHU2p5c19SbC1MNGxwU1p4OVhjeE5FeXFKMXp3Vm5iajVqLWRjemxEbVA0V3ZvSXl3eHZCNXNpOWhFczBCX28wMEp1VERWbHAxeHJOQnhoZ1pxNURNaVNKWWdyTWxGM1YyOERYREExaUQ4S3YwUE1BMWZWYVh0TFQ3ZmdfNEJxMFZHUmFCdV9MU2VJNlVxWkRfTnBkcHdCUGcwaXB3RG8zdUliNlByLVF6Qg?oc=5"
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "Tabela oficial e regulamento (CBF)"
+    url: "https://www.cbf.com.br/"
+methodologyNote: "Os percentuais de Grêmio (18%) e Inter (47%) vêm da manchete do ge de 03/12/2026, calculados por outro modelo, e não pelo Ainda Dá. Cada modelo usa premissas próprias de força e mando de campo. Probabilidades descrevem incerteza e não são recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+A manchete do ge no dia 3 de dezembro dizia: chance de permanência do Grêmio cai para **18%**, a do Inter para **47%**. Dois números, duas torcidas sofrendo. A pergunta é sempre a mesma: isso é pouco ou é muito?
+
+Resposta curta: depende de como você lê. Vamos por partes.
+
+## 18% é o quê, exatamente?
+
+Imagine uma urna com 100 bolinhas. Dezoito são "o time se salva" e oitenta e duas são "o time cai". Você sorteia uma. É isso que 18% quer dizer.
+
+Dá para tirar a bolinha boa? Dá. Uma em cada cinco ou seis vezes (18% é algo perto de 1 em 5,5). Quem já perdeu um pênalti decisivo sabe que evento raro acontece o tempo todo.
+
+Agora o outro lado. 82% de queda também não é sentença. É um cenário bem mais provável do que o contrário, só isso.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "18%", rotulo: "Permanência do Grêmio", nota: "Cerca de 1 chance em 5,5 (ge, 03/12/2026)" },
+    { valor: "47%", rotulo: "Permanência do Inter", nota: "Quase um cara ou coroa, mas ligeiramente contra" },
+    { valor: "53%", rotulo: "Queda do Inter (o espelho)", nota: "Permanência e queda sempre somam 100%" },
+  ]}
+/>
+
+## 47% não é cara ou coroa
+
+Aqui mora o erro mais comum. 47% parece "50 a 50", e a tentação é dizer que está tudo em aberto. Está, de certa forma. Mas o lado que pesa a favor da queda é um pouco maior, e isso muda a conversa.
+
+Pense numa moeda levemente viciada. Em um jogo único, você não notaria. Em milhares de simulações da mesma tabela, a moeda cai mais vezes do lado ruim. É exatamente para isso que se rodam simulações: transformar o "sentimento" em contagem.
+
+## Por que esses números mudam tanto de um dia para outro
+
+Perto do fim, sobram poucos jogos. Cada resultado pesa mais, porque quase não existe tempo para corrigir a rota. Um ponto perdido na 15ª rodada é um incômodo. Um ponto perdido na reta final pode ser a diferença entre 47% e 18%.
+
+Existe um segundo efeito, mais traiçoeiro. Os rivais jogam na sua conta. Se um adversário direto vence, o seu risco sobe sem que você tenha entrado em campo. Por isso o **Ainda Dá** simula todos os jogos restantes juntos, e não um clube isolado.
+
+## Como usar um número desses sem enlouquecer
+
+Três hábitos simples ajudam.
+
+1. **Leia o espelho.** 18% de permanência é 82% de queda. Os dois números contam a mesma história.
+2. **Desconfie de manchete sem método.** Dois sites podem mostrar 30% e 45% para o mesmo time no mesmo dia, e ambos podem estar "certos" dentro das suas premissas.
+3. **Lembre que probabilidade não é previsão.** Se o modelo dá 18% e o time se salva, o modelo não "errou". A bolinha rara saiu da urna.
+
+<NotaMetodologica titulo="Nota Metodológica" projeto="Ainda Dá">
+  Os percentuais citados neste texto (Grêmio 18% e Inter 47%) vêm da manchete do ge de 03/12/2026 e não foram calculados pelo <strong>Ainda Dá</strong>. Eles servem aqui como exemplo de como interpretar probabilidades. O Ainda Dá estima a força de ataque e defesa de cada clube e roda milhares de simulações de Monte Carlo sobre os jogos restantes, aplicando os critérios oficiais de desempate. Nada aqui é recomendação de aposta.
+</NotaMetodologica>
+
+## Teste você mesmo
+
+O jeito mais honesto de sentir o peso de cada resultado é mexer na tabela. No simulador do **Ainda Dá** você escolhe placares e vê quanto cada jogo empurra o seu time para cima ou para baixo.
+
+<CaixaCTA
+  campaignId="2026-12-14-ainda-da-18-por-cento-permanencia"
+  titulo="Teste o seu time na reta final"
+  descricao="Fixe os placares no Ainda Dá e veja na hora quanto mudam as probabilidades."
+  rotuloBotao="Simular no Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+/>
