@@ -1,0 +1,98 @@
+---
+title: "Por que duas pesquisas eleitorais divergem e o que um agregador faz com isso"
+description: "Margem de erro, efeito de casa e ponderação explicados com conta simples: como ler pesquisas eleitorais sem confundir ruído amostral com tendência."
+pubDate: 2026-12-16
+project: "radar-eleitoral"
+campaign_id: "2026-12-16-radar-eleitoral-margem-erro-agregador"
+tags: ["radar-eleitoral", "pesquisa-eleitoral", "margem-de-erro", "agregador", "estatistica"]
+readingTimeMinutes: 6
+primarySources:
+  - label: "Tribunal Superior Eleitoral (registro e regras de pesquisas eleitorais)"
+    url: "https://www.tse.jus.br/"
+  - label: "Portal de Dados Abertos do TSE"
+    url: "https://dadosabertos.tse.jus.br/"
+  - label: "IBGE (referência demográfica para ponderação de amostras)"
+    url: "https://www.ibge.gov.br/"
+  - label: "Radar Eleitoral (metodologia e modelos abertos)"
+    url: "https://radar-eleitoral-web-one.vercel.app/"
+methodologyNote: "Texto técnico, educativo e apartidário. Os números das contas são ilustrativos (amostras hipotéticas) e não representam nenhum instituto, candidato ou partido. Regras de registro de pesquisas: consultar o TSE."
+ctaLabel: "Ver a metodologia e os modelos no Radar Eleitoral"
+ctaUrl: "https://radar-eleitoral-web-one.vercel.app/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Todo ciclo eleitoral repete a cena: dois institutos divulgam números diferentes na mesma semana e alguém conclui que um deles "errou" ou que alguém está manipulando. Estatisticamente, na maioria das vezes, nada disso aconteceu.
+
+Pergunta direta: duas pesquisas sérias podem divergir sem que nenhuma esteja errada? Resposta curta: sim. E dá para medir quanto.
+
+Este texto não analisa candidato, partido ou resultado. A ideia é só explicar a matemática de ler pesquisas, que é a mesma que sustenta qualquer agregador, inclusive o do **[Radar Eleitoral](https://radar-eleitoral-web-one.vercel.app/)**.
+
+## A margem de erro é menor do que parece (e também maior)
+
+Para uma amostra aleatória simples, a margem de erro de uma proporção, com 95% de confiança, é aproximadamente:
+
+> 1,96 × √(p × (1 − p) / n)
+
+No pior caso (p = 50%), isso dá cerca de **2,2 pontos percentuais para n = 2.000** e cerca de **3,1 pontos para n = 1.000**. É por isso que o número "±2 ou ±3 pontos" aparece em quase toda pesquisa nacional.
+
+Dois cuidados que quase ninguém comenta:
+
+* A margem vale para **cada número isolado**. A diferença entre dois números tem incerteza maior.
+* Pesquisas reais raramente são amostras aleatórias simples. Estratificação, cotas e ponderação (o chamado *efeito de delineamento*) costumam aumentar a incerteza efetiva.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "±2,2 p.p.", rotulo: "Margem com n = 2.000", nota: "Proporção de 50%, 95% de confiança, amostra aleatória simples" },
+    { valor: "±3,1 p.p.", rotulo: "Margem com n = 1.000", nota: "Mesmas condições; dobrar a amostra não corta a margem pela metade" },
+    { valor: "≈ 3,1 p.p.", rotulo: "Incerteza da diferença", nota: "Entre duas pesquisas independentes de n = 2.000 cada" },
+  ]}
+/>
+
+## Por que a diferença entre duas pesquisas pesa mais
+
+Imagine duas pesquisas hipotéticas, A e B, cada uma com 2.000 entrevistas e margem de ±2,2 pontos. A mostra 40% e B mostra 43% para a mesma opção.
+
+A diferença é de 3 pontos. Parece grande. Só que, como cada número carrega ruído independente, a incerteza da **diferença** cresce por um fator de aproximadamente √2 (cerca de 1,41). Isso leva a margem da diferença para perto de 3,1 pontos.
+
+Resultado: uma diferença de 3 pontos entre A e B está **dentro do ruído esperado**. Não prova que o eleitorado mudou. Não prova que um instituto errou. Prova só que amostras diferentes dão números diferentes.
+
+## Efeito de casa: o que a amostragem não explica
+
+Mesmo quando o ruído amostral está sob controle, institutos diferem em método: coleta presencial ou por telefone, forma de montar cotas, como tratam quem não responde, quais variáveis usam para ponderar (idade, escolaridade, região, com referência em dados demográficos oficiais como os do IBGE).
+
+Essas escolhas criam diferenças que se repetem no tempo, no mesmo sentido. Na literatura isso se chama **efeito de casa** (*house effect*). Ele não é erro nem fraude. É assinatura metodológica, e pode ser estimado quando existe histórico de várias pesquisas do mesmo instituto.
+
+## O que um agregador faz, em três passos
+
+1. **Pesa pelo tamanho e pela qualidade.** Amostras maiores e metodologias bem documentadas ganham mais peso. A forma clássica é ponderar pelo inverso da variância: quanto menos incerta a pesquisa, maior o peso.
+2. **Corrige o efeito de casa.** Se um instituto sistematicamente fica acima ou abaixo da média dos demais, o modelo desconta essa tendência antes de combinar os números.
+3. **Respeita o tempo.** Pesquisas mais recentes pesam mais, mas uma curva suave evita que um único dado ruidoso mude toda a leitura.
+
+O produto final não é um número mágico. É uma estimativa **com faixa de incerteza**. Se a faixa se sobrepõe, o honesto é dizer que a diferença não está estabelecida.
+
+<NotaMetodologica titulo="Nota Metodológica e Fontes Primárias" projeto="Radar Eleitoral">
+  Este artigo usa contas ilustrativas com amostras hipotéticas e a fórmula padrão de margem de erro para proporções sob amostragem aleatória simples. Pesquisas reais têm delineamentos mais complexos e margens efetivas maiores. Regras de registro e divulgação de pesquisas eleitorais devem ser consultadas diretamente no <strong>TSE</strong> (<code>tse.jus.br</code>); dados demográficos de referência vêm do <strong>IBGE</strong> (<code>ibge.gov.br</code>). Nenhum candidato, partido ou instituto específico é avaliado aqui, e a revisão humana é obrigatória antes da publicação.
+</NotaMetodologica>
+
+## Como usar isso na próxima divulgação de pesquisa
+
+* Procure o **tamanho da amostra** e a **margem de erro** declarados no registro oficial junto ao TSE.
+* Compare **diferenças** com a margem da diferença, não com a margem de cada número.
+* Desconfie de manchete que trata variação dentro da margem como "virada".
+* Prefira séries de várias pesquisas a uma pesquisa isolada.
+
+## Para quem quer ver a conta
+
+Para duas amostras independentes com proporções p₁ e p₂, o erro-padrão da diferença é √(p₁(1−p₁)/n₁ + p₂(1−p₂)/n₂). Com p = 0,5 e n = 2.000 nas duas, dá √(0,25/2000 + 0,25/2000) ≈ 0,0158. Multiplicando por 1,96, a margem da diferença fica em torno de 3,1 pontos percentuais. Em um agregador, o peso de cada pesquisa é proporcional a 1/variância, ajustado por efeito de delineamento e efeito de casa estimado.
+
+<CaixaCTA
+  titulo="Veja a metodologia aberta do Radar Eleitoral"
+  descricao="Modelos e dados construídos sobre fontes oficiais, com incerteza sempre explícita."
+  rotuloBotao="Acessar o Radar Eleitoral"
+  url="https://radar-eleitoral-web-one.vercel.app/"
+  campaignId="2026-12-16-radar-eleitoral-margem-erro-agregador"
+/>
