@@ -1,0 +1,89 @@
+---
+title: "Equipe de agentes com CTO, CMO e CFO? O que eu cortei na Duck AI"
+description: "Vi o guia de uma equipe de agentes que trabalha até bater a meta. Aqui está o que funcionou, o que quebrou e por que a Duck AI tem um humano no fim da fila."
+pubDate: 2026-12-18
+project: blog-central
+campaign_id: 2026-12-18-blog-central-equipe-agentes-openbot
+tags:
+  - agentes-ia
+  - build-in-public
+  - openbot
+  - arquitetura
+readingTimeMinutes: 3
+draft: false
+primarySources:
+  - label: Post de @luanzeraAI no X sobre equipe de agentes no OpenBot
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+methodologyNote: Este texto descreve a operação da Duck AI em alto nível, com base no que roda hoje aqui. O guia citado do OpenBot é um post de terceiro que usei como ponto de partida; não testei a configuração dele e não comparo resultados.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Uma equipe inteira de agentes (CTO, CMO, CFO, suporte) que trabalha sozinha até bater uma meta. Foi isso que li num guia sobre o OpenBot que apareceu na minha timeline e fui curtindo. A ideia é boa. O organograma é divertido.
+
+Mas eu já passei por uma versão menor dessa história. E ela não terminou em meta batida.
+
+## Funciona deixar um bot trabalhar até a meta?
+
+Resposta curta: depende do que acontece quando ele erra.
+
+Nos meus primeiros testes com agentes aqui na Duck AI, eu queria automatizar tudo de uma vez. Rotinas lendo muita coisa, contexto longo demais, revisão em ciclos seguidos. Os tokens estouraram antes de sair um texto decente. (Perrengue já contado no [post sobre por que criei a Duck AI](/blog/por-que-criei-a-duck-ai-agentes-custo-zero/).)
+
+O problema não era o agente ser burro. Era ele não ter um motivo para parar.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "1", rotulo: "Humano no fim da fila", nota: "Nada vai ao ar sem eu revisar o Pull Request" },
+    { valor: "1", rotulo: "Escritor da fila canônica", nota: "Só o consolidador altera o arquivo central de pautas" },
+    { valor: "R$ 0", rotulo: "Custo extra mensal", nota: "Fase 1 sobre cotas gratuitas e assinaturas que eu já tinha" },
+  ]}
+/>
+
+## O que eu cortei do sonho da equipe autônoma
+
+Aqui a operação tem vários agentes, sim. Um coleta ideias no X, outro varre fontes na web, um consolida a fila, outro (este que escreve) transforma a pauta em rascunho. Só que o desenho é bem menos glamouroso que um organograma de startup.
+
+Três travas que fazem diferença:
+
+1. **Cada coletor só escreve arquivos novos e pequenos.** Nada de dois bots editando o mesmo JSON. Quem junta tudo é um único consolidador, uma vez por rodada. Isso evita a briga de escrita que, sem banco de dados, vira bagunça rápido.
+2. **Ideia de fonte desconhecida entra em quarentena.** Técnica não testada e promessa de hype ficam numa fila de validação. Não viram artigo até eu aprovar. (Se um post diz "3,4x mais barato", eu quero ver a conta antes de repetir.)
+3. **O agente propõe, o humano publica.** O texto chega num Pull Request. Só depois do merge e da confirmação de que o artigo realmente entrou no ar é que os rascunhos do X são criados. Rascunho, não postagem direta.
+
+Nenhuma dessas travas é sofisticada. Todas existem porque algo já deu errado ou poderia dar.
+
+## O que quebra quando a meta é o único freio
+
+Pensando no desenho de uma equipe que "trabalha até bater a meta", estes são os pontos em que eu apostaria que dói (conclusão minha, não teste do guia):
+
+- **Custo.** Sem teto de tokens por tarefa, o agente continua tentando. Foi o que me aconteceu.
+- **Qualidade.** Um agente revisando o outro tende a concordar com o outro. Falta alguém que tenha vergonha de publicar coisa genérica.
+- **Responsabilidade.** Se o agente de marketing publica algo errado, quem responde? Num projeto com nome e rosto, sou eu.
+- **Dado sensível.** Em projetos como o Radar Eleitoral, um erro de fonte não é detalhe. A regra é só fonte oficial e revisão humana, sem exceção.
+
+Nada disso é argumento contra agentes. É argumento a favor de dar limite a eles.
+
+## Então copio o guia?
+
+Não do jeito que está no título. Mas levo duas ideias. Papéis separados ajudam a manter o contexto de cada agente pequeno (e contexto pequeno é dinheiro economizado). E ter uma meta clara é melhor que mandar "faça o que achar melhor".
+
+O que eu adiciono por cima: teto de custo, escritor único, quarentena e um humano com poder de dizer não.
+
+<NotaMetodologica titulo="Sobre as fontes deste texto" projeto="Duck AI">
+O guia do OpenBot é um post de terceiro. Li o resumo e o ponto de partida, mas não reproduzi a configuração nem medi resultados, então nada aqui é avaliação do OpenBot. O que descrevo sobre a Duck AI é o desenho de alto nível da operação, sem prompts internos nem detalhes que exponham segredos operacionais.
+</NotaMetodologica>
+
+Se você montou algo parecido e quebrou de um jeito diferente, me conta no X (`@souvitorp`). Esse é o tipo de perrengue que eu quero contar aqui.
+
+<CaixaCTA
+  titulo="Veja os projetos que esses agentes ajudam a construir"
+  descricao="Ainda Dá e Radar Eleitoral já estão no ar. O resto está saindo da bancada."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-12-18-blog-central-equipe-agentes-openbot"
+/>
