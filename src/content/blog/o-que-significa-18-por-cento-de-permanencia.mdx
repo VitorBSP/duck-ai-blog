@@ -1,0 +1,80 @@
+---
+title: "O que 18% de chance de permanência quer dizer, de verdade"
+description: "Grêmio com 18% e Inter com 47% de permanência: como ler um percentual de risco sem transformar probabilidade em sentença, com a lógica das simulações."
+pubDate: 2026-12-21
+project: "ainda-da"
+campaign_id: "2026-12-21-ainda-da-o-que-significa-18-por-cento"
+tags: ["ainda-da", "probabilidades", "rebaixamento", "brasileirao"]
+readingTimeMinutes: 5
+primarySources:
+  - label: "Ainda Dá: simulador de probabilidades do Brasileirão"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "ge: cobertura das chances de permanência (manchete de 03/12/2026)"
+    url: "https://ge.globo.com/"
+  - label: "Tabela oficial e regulamento (CBF)"
+    url: "https://www.cbf.com.br/"
+methodologyNote: "Os percentuais de Grêmio (18%) e Inter (47%) vêm da manchete do ge coletada em 03/12/2026 e não foram recalculados aqui. O texto explica como ler esse tipo de número e não afirma o resultado final do campeonato. Probabilidades descrevem incerteza, não garantem resultado nem servem como recomendação de aposta."
+ctaLabel: "Simular as chances do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Uma manchete do [ge](https://ge.globo.com/) em 3 de dezembro dizia que as chances de permanência do Grêmio tinham caído para **18%** e as do Inter para **47%**. Como colorado, confesso que o 47% me deu uma esperança meio boba. Quase metade, né?
+
+Pergunta direta: 47% de permanência é "mais ou menos meio a meio"? Resposta curta: não exatamente. E o 18% do Grêmio também não é "já era".
+
+## Probabilidade não é previsão
+
+Um modelo de simulação não diz "o Grêmio cai". Ele sorteia o resto do campeonato dezenas de milhares de vezes, cada jogo com seu próprio peso de ataque, defesa e mando, e conta em quantos desses futuros o time termina fora do Z4.
+
+Dizer **18%** de permanência significa: em cerca de 18 de cada 100 futuros sorteados, o time se salva. Nos outros 82, não. É o mesmo raciocínio de um pênalti sob pressão: ninguém diz que o batedor "vai errar" só porque a chance de gol é de 78%. Mas todo mundo sabe que errar é perfeitamente normal.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "18%", rotulo: "Permanência do Grêmio (manchete do ge)", nota: "Cerca de 1 futuro em 5 termina com o time salvo" },
+    { valor: "47%", rotulo: "Permanência do Inter (manchete do ge)", nota: "Perto do meio da prancha, onde cada resultado pesa mais" },
+    { valor: "1 em 5,5", rotulo: "O que 18% quer dizer na prática", nota: "Raro, mas bem longe de impossível" },
+  ]}
+/>
+
+## Raro não é impossível
+
+Para ficar concreto: jogue um dado de seis faces. A chance de tirar 6 é de uns 17%. Ninguém se espanta quando o 6 aparece, e você provavelmente já viu ele duas vezes seguidas numa mesa de jogo de tabuleiro.
+
+Então 18% é basicamente "tirar um 6". Não é um milagre. É um evento que acontece com regularidade, só que menos do que o contrário. Quem lê 18% como "zero" erra a leitura, e quem lê como "pode acontecer a qualquer hora" também.
+
+## Por que 47% engana
+
+O número perto de 50% é o mais traiçoeiro. A gente olha e pensa "empate técnico". Só que, no meio da curva, qualquer resultado desloca bastante a probabilidade (a famosa gangorra: nas pontas ela mal mexe, no centro ela vira). Eu falo disso com mais calma [neste outro texto](/blog/chance-rebaixamento-cai-pela-metade-o-que-mudou/).
+
+Além disso, a conta nunca é de um time só. O risco do Inter depende dos pontos do Inter e também do que Grêmio, Corinthians e todos os outros fazem. Cada jogo dos rivais entra na simulação ao mesmo tempo, com os critérios oficiais de desempate da CBF.
+
+## Dois sites, dois números
+
+Outra pegadinha: modelos diferentes dão percentuais diferentes para o mesmo time no mesmo dia. Um modelo pode estimar a força dos clubes por histórico de longo prazo, outro dar mais peso à fase recente. Isso não quer dizer que um erra e o outro acerta. Quer dizer que as premissas são diferentes.
+
+Por isso o cuidado é comparar a leitura (alto, médio, baixo) e não apostar na casa decimal. Se um modelo diz 18% e outro 22%, a conclusão é a mesma: situação difícil, mas viva.
+
+<NotaMetodologica titulo="Nota Metodológica" projeto="Ainda Dá">
+  Os percentuais de 18% (Grêmio) e 47% (Inter) vêm de manchete do ge coletada em 03/12/2026 e não foram recalculados neste artigo. O texto usa esses números apenas como exemplo para explicar a leitura de probabilidades de simulação. O <strong>Ainda Dá</strong> roda simulações de Monte Carlo sobre a tabela oficial, com modelo próprio de força e mando de campo. Este artigo não afirma o desfecho do campeonato e nada aqui é recomendação de aposta.
+</NotaMetodologica>
+
+## Para quem quer ver a conta
+
+Se cada simulação sorteia os jogos restantes de forma independente, a probabilidade estimada é simplesmente a fração de simulações em que o time se salva. Com N simulações e proporção p, o erro de amostragem é de aproximadamente raiz de p(1-p)/N. Com 100.000 simulações e p = 18%, isso dá algo perto de 0,12 ponto percentual. O ruído de sorteio é pequeno. O que pesa de verdade é a incerteza sobre a força dos times, que nenhuma quantidade de simulações elimina.
+
+## Teste o seu time
+
+O melhor jeito de sentir uma probabilidade é mexer nela. No simulador do **Ainda Dá**, você fixa placares e vê quanto o número se move.
+
+<CaixaCTA
+  campaignId="2026-12-21-ainda-da-o-que-significa-18-por-cento"
+  titulo="Veja como cada resultado mexe nas chances"
+  descricao="Fixe os placares no Ainda Dá e acompanhe quanto cada resultado empurra a probabilidade do seu time."
+  rotuloBotao="Simular no Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+/>
