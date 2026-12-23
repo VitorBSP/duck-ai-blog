@@ -1,0 +1,103 @@
+---
+title: "Margem de erro em pesquisa eleitoral: o que ela mede e o que não mede"
+description: "Por que duas pesquisas podem divergir sem que ninguém esteja errado: margem de erro, efeito de casa e como um agregador transforma ruído em faixa de incerteza."
+pubDate: 2026-12-23
+project: "radar-eleitoral"
+campaign_id: "2026-12-23-radar-eleitoral-margem-erro-pesquisas"
+tags: ["radar-eleitoral", "pesquisa-eleitoral", "margem-de-erro", "estatistica", "agregador"]
+readingTimeMinutes: 6
+primarySources:
+  - label: "Tribunal Superior Eleitoral (TSE)"
+    url: "https://www.tse.jus.br/"
+  - label: "Portal de Dados Abertos do TSE"
+    url: "https://dadosabertos.tse.jus.br/"
+  - label: "Instituto Brasileiro de Geografia e Estatística (IBGE)"
+    url: "https://www.ibge.gov.br/"
+  - label: "Radar Eleitoral (metodologia e dados)"
+    url: "https://radar-eleitoral-web-one.vercel.app/"
+methodologyNote: "Texto técnico, educativo e apartidário. Não cita candidatos nem resultados de pesquisas específicas. Os cálculos usam amostragem aleatória simples como aproximação didática; pesquisas reais têm efeito de desenho e ponderação."
+ctaLabel: "Explorar dados e metodologia no Radar Eleitoral"
+ctaUrl: "https://radar-eleitoral-web-one.vercel.app/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Em período de segunda rodada, o assunto volta toda semana: duas pesquisas saem com poucos dias de diferença e os números não batem. Alguém errou?
+
+Resposta curta: quase nunca. O que costuma faltar é uma leitura estatística do que o número realmente diz.
+
+## O que a margem de erro mede
+
+A margem de erro descreve **apenas o sorteio da amostra**. Se a mesma pesquisa fosse repetida muitas vezes, com amostras diferentes, em 95% das repetições o resultado cairia dentro daquela faixa em torno do valor real.
+
+Para uma amostra aleatória simples de 2.000 pessoas e um candidato perto de 50%, a conta dá algo como ±2,2 pontos percentuais. É por isso que tantas pesquisas nacionais trazem margens entre 2 e 3 pontos.
+
+Ela não mede o que acontece fora do sorteio: quem não atende o telefone, quem mente por constrangimento, quem decide só na última semana, ou uma ponderação mal calibrada.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "±2,2 p.p.", rotulo: "Margem de cada candidato", nota: "Amostra de 2.000, resultado perto de 50%" },
+    { valor: "±4,4 p.p.", rotulo: "Margem da diferença entre dois", nota: "Mesma amostra, disputa muito parelha" },
+    { valor: "4x", rotulo: "Amostra para metade da margem", nota: "Dobrar a precisão custa quadruplicar a amostra" },
+  ]}
+/>
+
+## A diferença entre dois candidatos tem margem maior
+
+Este é o erro mais comum de leitura. Quando um candidato tem 51% e o outro 49%, a diferença é de 2 pontos. Mas a incerteza da **diferença** é quase o dobro da margem de cada um, porque o que um ganha o outro perde, e os dois números vêm da mesma amostra.
+
+Na mesma amostra de 2.000, a margem da diferença fica perto de ±4,4 pontos. Uma vantagem de 2 pontos cabe com folga dentro dessa faixa. Chamar isso de "empate técnico" é correto, mas incompleto: a faixa também inclui cenários em que cada lado está à frente.
+
+## Por que duas pesquisas divergem sem erro de ninguém
+
+Mesmo com margens parecidas, os institutos fazem escolhas diferentes:
+
+* **Modo de coleta:** presencial, telefone ou internet alcançam públicos distintos.
+* **Cotas e ponderação:** idade, escolaridade, região e renda são ajustadas por pesos, geralmente calibrados com dados oficiais do IBGE e do perfil do eleitorado divulgado pelo TSE.
+* **Tratamento de indecisos:** quem entra ou sai dos "votos válidos" muda o percentual final.
+* **Data de campo:** pesquisas feitas em dias diferentes medem momentos diferentes.
+
+O efeito sistemático de cada instituto em relação à média é conhecido como **efeito de casa** (*house effect*). Ele não é defeito, é consequência de escolhas metodológicas legítimas. O problema aparece quando alguém compara uma pesquisa de um instituto com a anterior de outro e chama a diferença de tendência.
+
+## O que um agregador faz de diferente
+
+Um agregador não "adivinha". Ele combina várias pesquisas respeitando três ideias:
+
+1. **Amostras maiores pesam mais**, porque carregam menos ruído de sorteio.
+2. **Pesquisas recentes pesam mais**, porque o cenário muda ao longo do tempo.
+3. **O viés habitual de cada instituto é estimado e descontado**, para que a série não pule só porque mudou o instituto que divulgou.
+
+O resultado não deve ser um número seco, e sim uma **faixa de incerteza**. Número pontual sem faixa passa uma precisão que ninguém tem. No Radar Eleitoral, a regra é mostrar o que é dado oficial observado, o que é estimativa de modelo e quão larga é a dúvida.
+
+Também vale lembrar que o registro prévio das pesquisas na Justiça Eleitoral serve justamente para que método, amostra e data de campo fiquem públicos e possam ser auditados.
+
+## Três perguntas antes de compartilhar uma pesquisa
+
+1. Qual a amostra, o modo de coleta e a data de campo?
+2. A mudança em relação à pesquisa anterior é maior que a margem **da diferença**?
+3. As duas pesquisas comparadas são do mesmo instituto e da mesma metodologia?
+
+Se a resposta para a terceira for "não", a comparação direta tem pouco valor.
+
+## Para quem quer ver a conta
+
+Para uma proporção `p` com amostra aleatória simples de tamanho `n`, a margem a 95% é `1,96 × raiz(p(1-p)/n)`. Com n = 2.000 e p = 0,5, isso dá cerca de 2,2 p.p.
+
+Para a diferença entre dois candidatos na mesma amostra, a variância é `(p1 + p2 - (p1 - p2)²) / n`. Com p1 = p2 = 0,5, o erro-padrão é `raiz(1/2000)`, cerca de 0,022, e a margem a 95% é cerca de 4,4 p.p.
+
+Pesquisas reais têm efeito de desenho (conglomerados, pesos), que aumenta a variância. Portanto, esses valores são piso, não teto.
+
+<NotaMetodologica titulo="Nota Metodológica e Fontes Primárias" projeto="Radar Eleitoral">
+  Este texto não analisa pesquisas nem candidatos específicos. Os cálculos usam amostragem aleatória simples como aproximação didática. Fontes primárias: <code>tse.jus.br</code>, <code>dadosabertos.tse.jus.br</code>, <code>ibge.gov.br</code> e a documentação metodológica do Radar Eleitoral. Revisão humana obrigatória antes da publicação.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Veja a metodologia do Radar Eleitoral"
+  descricao="Dados públicos oficiais, incerteza explícita e metodologia aberta, sem posição partidária."
+  rotuloBotao="Acessar o Radar Eleitoral"
+  url="https://radar-eleitoral-web-one.vercel.app/"
+  campaignId="2026-12-23-radar-eleitoral-margem-erro-pesquisas"
+/>
