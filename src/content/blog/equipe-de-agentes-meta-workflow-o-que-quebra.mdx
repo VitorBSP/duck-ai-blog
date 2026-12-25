@@ -1,0 +1,88 @@
+---
+title: Equipe de agentes de IA com meta e workflow, e o que quebra no caminho
+description: "Como a Duck AI divide o trabalho entre agentes (coletor, editor, revisor humano), o que já quebrou e as travas que impedem um bot de publicar sozinho."
+pubDate: 2026-12-25
+project: blog-central
+campaign_id: 2026-12-25-blog-central-equipe-agentes-o-que-quebra
+tags:
+  - agentes-ia
+  - build-in-public
+  - workflow
+  - openbot
+readingTimeMinutes: 5
+draft: false
+primarySources:
+  - label: Guia do OpenBot sobre equipe de agentes com meta (post original no X)
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+methodologyNote: Relato de bastidores da operação da Duck AI. Não há medição controlada; os números citados vêm de registros internos e de decisões de arquitetura descritas em alto nível, sem expor prompts.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Curti um guia no X sobre montar uma equipe de agentes (um "CTO", um "CMO", um "CFO", suporte) que trabalha até bater uma meta. A ideia é sedutora. Eu também tenho uma equipe de agentes aqui na Duck AI, só que bem menos glamourosa.
+
+Então, em vez de resumir o guia, vou contar o que acontece quando a equipe sai do diagrama e encosta no mundo real.
+
+## Funciona dar uma meta e deixar rodando?
+
+Resposta curta: depende de quem confere o resultado.
+
+Meta aberta ("faça o blog crescer") vira gasto de token com cara de produtividade. Meta fechada ("escreva 1 artigo por dia útil, de uma fila já aprovada") dá para acompanhar, medir e interromper. A segunda é a que sobrevive na minha operação.
+
+## Quem faz o quê por aqui
+
+Não tenho CTO nem CFO de mentirinha. Tenho três papéis, e cada um faz uma coisa só:
+
+1. **Coletores:** olham fontes (X, feeds, curtidas minhas) e só gravam arquivos novos e pequenos. Nunca editam a fila.
+2. **Consolidador:** um único fluxo organiza a fila. Como só ele escreve nela, dois bots não brigam pelo mesmo arquivo.
+3. **Editor:** pega uma pauta, escreve o artigo e os rascunhos para o X, e abre um Pull Request. Quem aprova sou eu.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "3 papéis", rotulo: "Coletor, consolidador, editor", nota: "Cada um com uma permissão só" },
+    { valor: "1 artigo", rotulo: "Por execução do editor", nota: "Escolhido da fila aprovada" },
+    { valor: "0 posts", rotulo: "Publicados sem revisão humana", nota: "Tudo passa por Pull Request" },
+  ]}
+/>
+
+## O que já quebrou
+
+**Os tokens estouraram.** No começo, queria que os agentes lessem tudo, cruzassem contexto longo e revisassem o próprio texto em ciclo. A cota acabou antes de sair um parágrafo decente. Lição: agente sem limite de escopo não é equipe, é torneira aberta.
+
+**Dois bots, um arquivo.** Quando mais de um processo pode escrever na mesma fila, mais cedo ou mais tarde um sobrescreve o outro. A saída foi o padrão mais chato possível: coletores só acrescentam arquivos novos, e um único consolidador escreve na fila.
+
+**Bot que "ajuda" demais.** Um agente com acesso à publicação vai publicar. Por isso o editor não conversa com a API do X nem do Buffer. Os rascunhos só são criados depois do merge e da confirmação de que o artigo entrou no ar.
+
+**Fonte que parece confiável e não é.** Item de fonte nova fica em quarentena até eu validar. Pauta curtida por mim sobe na fila, mas continua passando por revisão.
+
+## A regra que mais pesa: o humano no fim da esteira
+
+O guia que me inspirou fala em equipe que trabalha até bater a meta. Eu trabalharia com uma versão ajustada: a equipe trabalha até **entregar algo revisável**. A meta de "publicar" fica comigo.
+
+Isso tem custo (leva mais tempo, e eu viro gargalo). Mas tem uma vantagem que não abro mão: o senso crítico continua do lado de quem assina o texto.
+
+## Para quem quer montar a sua
+
+- Defina a meta em formato que dê para conferir (número, prazo, entregável).
+- Dê a cada agente **uma** permissão. Quem coleta não publica. Quem escreve não publica.
+- Escolha um ponto único de escrita para qualquer arquivo compartilhado.
+- Ponha um limite de contexto por tarefa antes de ver o primeiro boleto de token.
+- Deixe um humano aprovar tudo que sai para fora.
+
+<NotaMetodologica titulo="Para quem quer ver a conta" projeto="Duck AI">
+Não medi ganho de produtividade de forma controlada, então não existe número de "quanto a equipe economiza". O que ofereço aqui é descrição de arquitetura em alto nível e erros reais de operação. Prompts internos e detalhes sensíveis ficam de fora de propósito.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Veja o que a equipe de agentes ajuda a construir"
+  descricao="Ainda Dá, Radar Eleitoral e os próximos projetos da Duck AI, com bastidores abertos."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2026-12-25-blog-central-equipe-agentes-o-que-quebra"
+/>
