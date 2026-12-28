@@ -1,0 +1,100 @@
+---
+title: "18% de chance é pouco? O que esse número realmente diz"
+description: "A manchete trouxe 18% de permanência para o Grêmio e 47% para o Inter. Veja o que percentual de simulação quer dizer e por que 'quase impossível' é outra coisa."
+pubDate: 2026-12-28
+project: "ainda-da"
+campaign_id: "2026-12-28-ainda-da-chance-18-por-cento-permanencia"
+tags: ["ainda-da", "probabilidades", "rebaixamento", "monte-carlo"]
+readingTimeMinutes: 4
+primarySources:
+  - label: "Ainda Dá (Calculadora de Probabilidades de Futebol)"
+    url: "https://vitorbsp.github.io/aindada/"
+  - label: "Tabela Oficial do Campeonato Brasileiro (CBF)"
+    url: "https://www.cbf.com.br/"
+  - label: "ge: cobertura de chances do Brasileirão"
+    url: "https://ge.globo.com/futebol/brasileirao-serie-a/"
+methodologyNote: "Os percentuais citados (18% e 47%) vêm de uma manchete do ge de 3 de dezembro de 2026 e usam o modelo de quem os publicou. O Ainda Dá usa outro modelo, então os números não são comparáveis um a um. Probabilidade mede incerteza, não é garantia de resultado nem recomendação de aposta."
+ctaLabel: "Testar os cenários do seu time no Ainda Dá"
+ctaUrl: "https://vitorbsp.github.io/aindada/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Em 3 de dezembro, uma manchete do ge resumiu a aflição de três torcidas: chances de permanência do Grêmio caindo para 18%, do Inter para 47%, e o Corinthians se complicando.
+
+Dezoito por cento. A reação do torcedor é quase sempre a mesma: "então já era".
+
+Resposta curta: não. Mas também não é "tranquilo". O número diz outra coisa, e entender qual é muda a forma de sofrer.
+
+## O que 18% quer dizer em português claro
+
+Imagine que o campeonato restante fosse jogado 100 vezes, cada uma com sorteios diferentes nos jogos que faltam. Em cerca de 18 dessas versões, o time escapa. Nas outras 82, não.
+
+Outra forma de ler: é um pouco mais que a chance de tirar um 6 no dado (16,7%). Ninguém olha para um dado e diz que o 6 é impossível. Quando ele cai, ninguém acha que o dado estava viciado.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "18%", rotulo: "Chance de permanência citada para o Grêmio", nota: "Cerca de 1 vez em 5 a 6 campeonatos parecidos" },
+    { valor: "47%", rotulo: "Chance de permanência citada para o Inter", nota: "Quase uma moeda, com leve desvantagem" },
+    { valor: "0%", rotulo: "Único valor que significa impossível", nota: "Só a matemática fechada zera de verdade" },
+  ]}
+/>
+
+## Por que 47% parece "metade" e não é tranquilidade
+
+Quarenta e sete por cento soa quase confortável. Só que o outro lado da moeda é 53% de rebaixamento. É uma situação em que o time está mais perto de cair do que de ficar, só que por pouco.
+
+Isso importa porque nossa cabeça tende a arredondar. Acima de 50% a gente relaxa, abaixo a gente entra em pânico. A probabilidade não tem esse degrau. Ela muda aos poucos, e um único jogo pode mexer muitos pontos percentuais.
+
+## Por que cada site mostra um número diferente
+
+Você já viu um site dar 18% e outro dar 12% para o mesmo clube no mesmo dia? Normal. Os modelos fazem escolhas diferentes:
+
+1. **Força dos times:** um modelo pesa o histórico recente, outro pesa a temporada inteira.
+2. **Mando de campo:** quanto vale jogar em casa muda de modelo para modelo.
+3. **Desempate:** saldo, vitórias e confronto direto precisam estar na conta, e nem todo mundo implementa igual.
+4. **Número de simulações:** com poucas repetições, o resultado balança de uma atualização para outra.
+
+Por isso a comparação mais honesta é de **tendência**, não de valor exato. Se três modelos dizem que um clube está entre 10% e 20%, o recado é claro: situação muito difícil, mas com saída.
+
+## Os pontos perdidos pesam mais do que parecem
+
+Uma ideia que ajuda: cada ponto perdido não custa só um ponto. Custa também a **posição relativa** diante dos rivais diretos, que continuam somando.
+
+Quando um time empata em casa um jogo que "tinha que ganhar", ele deixa de somar 2 pontos contra a conta ideal, e o rival que ganhou soma 3. Em termos de risco, o buraco aumenta em vários pontos de uma vez. É por isso que as chances caem em saltos depois de uma rodada ruim, e não em escadinha.
+
+## Para quem quer ver a conta
+
+* **Gols esperados:** cada jogo restante recebe taxas esperadas de gol para mandante e visitante (por exemplo, com uma distribuição de Poisson).
+* **Simulação de Monte Carlo:** o computador sorteia o placar de todos os jogos que faltam, aplica os critérios oficiais de desempate e registra a posição final.
+* **Chance estimada:** é a fração de simulações em que o time termina fora do Z-4. Se isso acontece em 1.800 de 10.000 simulações, a estimativa é de 18%.
+
+```python
+permaneceu = 0
+for _ in range(N_SIMULACOES):
+    tabela = copiar_tabela_atual()
+    for jogo in jogos_restantes:
+        atualizar(tabela, jogo, sortear_resultado(jogo))
+    if posicao_final(tabela, meu_time) <= 16:
+        permaneceu += 1
+chance = permaneceu / N_SIMULACOES
+```
+
+Com 10 mil simulações, o erro de amostragem fica em torno de 0,4 ponto percentual para valores perto de 18%. O erro maior vem do modelo, não do sorteio.
+
+<NotaMetodologica titulo="Limites Honestos do Modelo" projeto="Ainda Dá">
+  Os 18% e 47% citados aqui pertencem ao modelo de quem publicou a manchete. Qualquer simulação ignora lesão, expulsão, mudança de técnico e o clima do jogo. Leia probabilidade como cenário, nunca como certeza ou dica de aposta.
+</NotaMetodologica>
+
+Se você quer ver o outro lado dessa conta, o artigo sobre [como a matemática calcula chances no futebol](/blog/matematica-probabilidades-futebol-ainda-da) mostra o passo a passo da simulação. E [aqui](/blog/chance-rebaixamento-cai-pela-metade-o-que-mudou) tem o caso em que a chance de rebaixamento caiu pela metade em uma única rodada.
+
+<CaixaCTA
+  titulo="Teste os cenários do seu time"
+  descricao="Abra o Ainda Dá, trave o resultado de um jogo e veja quanto a chance do seu clube se move."
+  rotuloBotao="Abrir o Ainda Dá"
+  url="https://vitorbsp.github.io/aindada/"
+  campaignId="2026-12-28-ainda-da-chance-18-por-cento-permanencia"
+/>
