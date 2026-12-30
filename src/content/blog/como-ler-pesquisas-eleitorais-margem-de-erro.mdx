@@ -1,0 +1,98 @@
+---
+title: "Como ler duas pesquisas eleitorais que não batem"
+description: "Por que institutos divergem, o que a margem de erro realmente diz e como uma variação de 2 pontos pode ser só ruído. Um guia de estatística sem torcida."
+pubDate: 2026-12-30
+project: "radar-eleitoral"
+campaign_id: "2026-12-30-radar-eleitoral-como-ler-pesquisas"
+tags: ["radar-eleitoral", "pesquisa-eleitoral", "margem-de-erro", "estatistica"]
+readingTimeMinutes: 6
+primarySources:
+  - label: "Tribunal Superior Eleitoral (registro e regras de pesquisas eleitorais)"
+    url: "https://www.tse.jus.br/"
+  - label: "Portal de Dados Abertos do TSE"
+    url: "https://dadosabertos.tse.jus.br/"
+  - label: "Instituto Brasileiro de Geografia e Estatística (IBGE)"
+    url: "https://www.ibge.gov.br/"
+  - label: "Radar Eleitoral (metodologia aberta)"
+    url: "https://radar-eleitoral-web-one.vercel.app/"
+methodologyNote: "Texto técnico, educativo e apartidário. Os cálculos usam números hipotéticos, declarados como tais, para ilustrar a teoria de amostragem. Nenhuma pesquisa real é avaliada e nenhum candidato é citado."
+ctaLabel: "Explorar dados e modelos no Radar Eleitoral"
+ctaUrl: "https://radar-eleitoral-web-one.vercel.app/"
+draft: false
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Duas pesquisas saem na mesma semana. Uma mostra 48%, a outra mostra 51%. Alguém na internet jura que uma delas está "errada". Outro jura que as duas foram encomendadas.
+
+Quase sempre, nenhuma das duas coisas é verdade. O que existe é estatística de amostragem, e ela tem regras que dá para entender sem fórmula assustadora.
+
+Neste texto não vou falar de nenhum candidato nem de nenhuma pesquisa específica. Os números abaixo são **hipotéticos**, escolhidos só para mostrar o mecanismo.
+
+## A margem de erro diz menos do que parece
+
+Imagine uma pesquisa com 2.000 entrevistas, escolhidas ao acaso, em que 50% das pessoas escolhem a opção A. A margem de erro de 95% para esse caso sai de uma conta curta:
+
+`1,96 × raiz( 0,5 × 0,5 / 2000 ) ≈ 2,2 pontos percentuais`
+
+A leitura honesta é esta: se a gente repetisse essa pesquisa muitas vezes, com amostras novas, em cerca de 95% delas o resultado cairia entre 47,8% e 52,2%. Não é uma garantia sobre a pesquisa que você tem na mão. É uma régua de quanto o acaso da amostra consegue mexer no número.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "± 2,2 p.p.", rotulo: "Margem de uma pesquisa", nota: "Exemplo hipotético: 2.000 entrevistas, amostra aleatória simples, 95% de confiança" },
+    { valor: "± 3,1 p.p.", rotulo: "Margem da diferença entre duas", nota: "Mesmo exemplo, duas amostras independentes: a incerteza cresce cerca de 41%" },
+  ]}
+/>
+
+## Comparar duas pesquisas dobra o problema (quase)
+
+Aqui mora o erro mais comum. Se cada pesquisa tem ±2,2 p.p., muita gente acha que uma mudança só é real quando passa de 2,2. Mas a variação entre duas pesquisas carrega o ruído das duas amostras.
+
+Para amostras independentes, a incerteza da diferença é a margem original multiplicada por raiz de 2, algo como 1,41. No nosso exemplo, vira cerca de ±3,1 p.p.
+
+Então uma "queda de 2 pontos" entre duas rodadas com esse tamanho de amostra cabe tranquilamente dentro do ruído. Pode ser mudança real. Pode não ser. Os dois cenários são compatíveis com o que foi medido.
+
+## Por que institutos diferentes divergem mesmo sem erro
+
+Mesmo que todos façam tudo certo, as pesquisas não medem exatamente a mesma coisa do mesmo jeito:
+
+* **Modo de coleta.** Entrevista presencial, telefone e internet alcançam públicos diferentes.
+* **Cotas e ponderação.** Cada instituto ajusta a amostra para refletir a população por idade, escolaridade, região e outros critérios. Esses critérios costumam se apoiar em dados oficiais, como o perfil do eleitorado do **[TSE](https://dadosabertos.tse.jus.br/)** e os censos e estimativas do **[IBGE](https://www.ibge.gov.br/)**. Pequenas escolhas aqui mudam o resultado final.
+* **Pergunta e ordem das opções.** Estimulada ou espontânea, com lista ou sem lista.
+* **Data de campo.** Duas pesquisas "da mesma semana" podem ter ido a campo em dias diferentes.
+
+A diferença sistemática e persistente de um instituto em relação aos demais, quando existe, tem nome na literatura: efeito de casa (*house effect*). Ela não significa má-fé. Significa método diferente.
+
+Um detalhe que quase ninguém conta: a margem de erro clássica supõe amostra aleatória simples. Pesquisas reais usam cotas, conglomerados e pesos, o que costuma aumentar a incerteza verdadeira. Por isso a margem publicada é, na prática, um piso, não um teto.
+
+## O que a lei exige e o que isso não resolve
+
+No Brasil, pesquisas eleitorais divulgadas precisam ser registradas na Justiça Eleitoral antes da publicação, com informações como contratante, método, tamanho da amostra e margem de erro. O sistema e as regras ficam no site do **[TSE](https://www.tse.jus.br/)**.
+
+O registro é uma ótima ferramenta de transparência: permite conferir o que foi dito que seria feito. Mas ele não elimina o ruído de amostragem, e não transforma um número pontual em certeza.
+
+## Como eu leio, na prática
+
+1. **Procure o registro.** Sem registro, é enquete, não pesquisa.
+2. **Olhe o tamanho da amostra e as datas de campo**, não só a manchete.
+3. **Compare tendências, não pontos.** Uma série de várias pesquisas diz mais do que uma diferença isolada.
+4. **Exija a faixa de incerteza.** Um número sem faixa passa uma precisão que ele não tem.
+5. **Separe três camadas:** o dado oficial observado, a estimativa de um modelo e a margem de incerteza.
+
+É nessa separação que o Radar Eleitoral trabalha: dado oficial de um lado, estimativa do outro, e a incerteza sempre visível.
+
+<NotaMetodologica titulo="Nota Metodológica e Fontes Primárias" projeto="Radar Eleitoral">
+  Os cálculos deste texto usam a aproximação normal para proporções (<code>1,96 × √(p(1−p)/n)</code>) com p = 0,5 e n = 2.000, e a incerteza da diferença entre duas amostras independentes (margem × √2). São números hipotéticos, sem relação com pesquisas reais. As referências institucionais vêm do <code>tse.jus.br</code>, do <code>dadosabertos.tse.jus.br</code> e do <code>ibge.gov.br</code>. Revisão humana obrigatória antes da publicação.
+</NotaMetodologica>
+
+Nos próximos textos da editoria, quero mostrar como agregar várias pesquisas ao longo do tempo sem inflar a confiança. Se você quiser acompanhar a metodologia aberta, o caminho está logo abaixo.
+
+<CaixaCTA
+  titulo="Explore os painéis e modelos do Radar Eleitoral"
+  descricao="Consulte visualizações construídas sobre dados públicos oficiais e acompanhe a metodologia aberta do projeto."
+  rotuloBotao="Acessar o Radar Eleitoral"
+  url="https://radar-eleitoral-web-one.vercel.app/"
+  campaignId="2026-12-30-radar-eleitoral-como-ler-pesquisas"
+/>
