@@ -1,0 +1,88 @@
+---
+title: Uma equipe de agentes de IA funciona? O que quebrou na minha
+description: "Vi o guia de uma equipe de agentes com CTO, CMO e CFO trabalhando até bater uma meta. Aqui está o que eu faria diferente, com o que aprendi na Duck AI."
+pubDate: 2027-01-01
+project: blog-central
+campaign_id: 2027-01-01-blog-central-equipe-agentes-o-que-quebra
+tags:
+  - agentes-ia
+  - build-in-public
+  - workflow
+  - automacao
+readingTimeMinutes: 3
+draft: false
+primarySources:
+  - label: Post original sobre equipes de agentes no OpenBot (@luanzeraAI no X)
+    url: https://x.com/luanzeraAI/status/2124657469288812640
+  - label: Documentação da GraphQL API do Buffer
+    url: https://developers.buffer.com/guides/introduction.html
+methodologyNote: Relato de experiência própria na operação da Duck AI (Fase 1). Os números citados vêm da arquitetura descrita no texto, não de benchmark externo. O post do X citado serviu só de gatilho de pauta.
+ctaLabel: Conhecer os projetos ativos da Duck AI
+ctaUrl: https://duck-ai-blog.pages.dev/projetos
+---
+
+import CaixaCTA from '../../components/mdx/CaixaCTA.astro';
+import DestaqueMetrica from '../../components/mdx/DestaqueMetrica.astro';
+import NotaMetodologica from '../../components/mdx/NotaMetodologica.astro';
+
+Um guia que circulou no X mostra como montar uma equipe de agentes (CTO, CMO, CFO, suporte) no OpenBot que trabalha sozinha até bater uma meta. A ideia é sedutora. Você define o objetivo, vai dormir, e a "empresa" trabalha.
+
+Eu testei uma versão disso. Funciona? Resposta curta: em parte. E o pedaço que quebra é sempre o mesmo.
+
+## Onde a equipe "com meta" escorrega
+
+Quando você dá a vários agentes uma meta aberta, cada um tenta ajudar do jeito dele. O resultado costuma ser três problemas.
+
+**Dois agentes mexendo no mesmo arquivo.** Parece detalhe, mas é o erro número um. Um sobrescreve o trabalho do outro e ninguém percebe até o texto sair estranho.
+
+**Consumo de cota sem freio.** Na Duck AI, os tokens estouraram nos primeiros testes antes de sair um único texto decente. Agente que "trabalha até bater a meta" também gasta até bater a cota.
+
+**Ninguém é dono do erro.** Se o CMO de mentirinha publica algo errado, o CFO de mentirinha não tem como saber. Meta sem revisão vira ruído.
+
+## O que eu fiz no lugar
+
+Em vez de uma equipe que decide tudo, montei uma linha de montagem. Cada agente faz uma coisa, grava o resultado e para.
+
+<DestaqueMetrica
+  itens={[
+    { valor: "1", rotulo: "Escritor da fila", nota: "Só o consolidador altera a fila canônica de pautas" },
+    { valor: "3", rotulo: "Publicações por semana", nota: "Segunda, quarta e sexta, sempre em Pull Request" },
+    { valor: "R$ 0", rotulo: "Custo extra mensal", nota: "Cotas gratuitas e assinaturas que eu já tinha" },
+  ]}
+/>
+
+Na prática, são quatro travas:
+
+1. **Coletores só escrevem arquivos novos.** Nunca editam a fila. Dois coletores rodando ao mesmo tempo não se atrapalham.
+2. **Um único consolidador.** Ele junta tudo e é o único que mexe na fila (execuções serializadas no GitHub Actions).
+3. **O editor não publica.** Ele abre um Pull Request. Quem faz o merge sou eu.
+4. **O Buffer só recebe rascunho.** O envio é travado em código para `saveToDraft`, e só roda depois do merge e da confirmação de que o site respondeu HTTP 200.
+
+Repare que nenhum agente tem "meta". Cada um tem uma tarefa pequena e um ponto de parada.
+
+## Então equipe de agentes não presta?
+
+Presta, com um ajuste de expectativa. Papéis separados ajudam (coletar é diferente de escrever, que é diferente de revisar). O que não ajuda é dar autonomia total e esperar que o grupo se organize.
+
+Pense num time de futebol sem técnico e sem posições. Todo mundo corre atrás da bola. Tem muito esforço e pouca jogada.
+
+A pergunta que eu faço antes de criar qualquer agente novo é curta: **quem revisa o que ele produz?** Se a resposta for "outro agente", eu desconfio. Se for "eu, em menos de 10 minutos, com um diff na tela", eu sigo.
+
+## Para quem quer copiar a ideia
+
+- Comece com 2 agentes, não com 6.
+- Dê a cada um uma saída em arquivo, não uma ação no mundo.
+- Coloque um humano antes de qualquer coisa pública.
+- Meça o gasto de cota desde o primeiro dia.
+
+<NotaMetodologica titulo="Sobre este relato" projeto="Duck AI">
+Este texto descreve a minha operação, não uma comparação entre ferramentas. Eu não testei todas as configurações do guia citado, então tome a crítica como experiência de um caso, não como veredito sobre o OpenBot.
+</NotaMetodologica>
+
+<CaixaCTA
+  titulo="Veja o que sai dessa linha de montagem"
+  descricao="Os projetos ativos da Duck AI, construídos em público, com os acertos e os tropeços."
+  rotuloBotao="Ver projetos ativos"
+  url="https://duck-ai-blog.pages.dev/projetos"
+  campaignId="2027-01-01-blog-central-equipe-agentes-o-que-quebra"
+/>
